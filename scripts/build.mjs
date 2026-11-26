@@ -1,0 +1,102 @@
+#!/usr/bin/env node
+// Release build: each tool in src/<tool>/ is a plain page with a <link> and a
+// list of <script src> tags; this inlines all of them, in order, into one
+// self-contained HTML file under dist/.
+//
+//   node scripts/build.mjs           build both tools
+//   node scripts/build.mjs --watch   rebuild on every change under src/
+//   node scripts/build.mjs --check   fail if dist/ is out of date (no write)
+//
+// No dependencies on purpose: the tools stay openable straight from disk and
+// the build stays auditable.
+import { readFileSync, writeFileSync, mkdirSync, watch } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const OUT_DIR = join(ROOT, "dist");
+const TOOLS = [
+  { name: "docx-shuffler", dir: "src/shuffler", outName: "docx-shuffler.html" },
+  { name: "docx-detector", dir: "src/detector", outName: "docx-detector.html" },
+  { name: "index", dir: "src", outName: "index.html" },
+];
+const BANNER =
+  "<!-- Built by scripts/build.mjs from " +
+  "%DIR% — edit the sources there, not this file. -->\n";
+
+const read = (path) => readFileSync(path, "utf8").replace(/\r\n/g, "\n");
+const block = (text) => text.replace(/[ \t]*\n+$/, "") + "\n";
+
+function bundle(tool) {
+  const dir = join(ROOT, tool.dir);
+  const assets = [];
+  let html = read(join(dir, "index.html"));
+
+  html = html.replace(/[ \t]*<link rel="stylesheet" href="([^"]+)">\n/g, (_m, href) => {
+    const file = join(dir, href);
+    assets.push(href);
+    return `<style>\n${block(read(file))}</style>\n`;
+  });
+  html = html.replace(/[ \t]*<script src="([^"]+)"><\/script>\n/g, (_m, src) => {
+    const file = join(dir, src);
+    assets.push(src);
+    return `<script>\n${block(read(file))}</script>\n`;
+  });
+
+  const leftover = html.match(
+    /\b(?:href|src)="(?!data:|#|https?:|\.\/docx-(?:shuffler|detector)\.html)([^"]+)"/g
+  );
+  if (leftover) {
+    throw new Error(`${tool.name}: unresolved local reference ${leftover[0]} in the bundle`);
+  }
+  const banner = BANNER.replace("%DIR%", tool.dir + "/");
+  html = html.replace(/^(<!DOCTYPE html>\n)/i, `$1${banner}`);
+  return { html: html.replace(/\n/g, "\n"), assets, bytes: Buffer.byteLength(html) };
+}
+
+function build({ check }) {
+  if (!check) mkdirSync(OUT_DIR, { recursive: true });
+  const rows = [];
+  let stale = false;
+  for (const tool of TOOLS) {
+    const { html, assets, bytes } = bundle(tool);
+    const out = join(OUT_DIR, `${tool.name}.html`);
+    if (check) {
+      let current = "";
+      try {
+        current = readFileSync(out, "utf8").replace(/\r\n/g, "\n");
+      } catch {
+        current = "";
+      }
+      if (current !== html) {
+        stale = true;
+        rows.push(`${tool.name}: OUT OF DATE`);
+      } else {
+        rows.push(`${tool.name}: up to date (${assets.length} assets, ${(bytes / 1024).toFixed(1)} kB)`);
+      }
+    } else {
+      writeFileSync(out, html, "utf8");
+      rows.push(`${tool.name}: dist/${tool.name}.html (${assets.length} assets, ${(bytes / 1024).toFixed(1)} kB)`);
+    }
+  }
+  console.log(rows.join("\n"));
+  if (check && stale) throw new Error("dist/ is out of date — run `npm run build`");
+}
+
+const args = new Set(process.argv.slice(2));
+build({ check: args.has("--check") });
+
+if (args.has("--watch")) {
+  let timer = null;
+  console.log("\nwatching src/ …");
+  watch(join(ROOT, "src"), { recursive: true }, () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      try {
+        build({ check: false });
+      } catch (err) {
+        console.error(String(err.message || err));
+      }
+    }, 120);
+  });
+}

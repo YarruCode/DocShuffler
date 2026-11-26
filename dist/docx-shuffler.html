@@ -1,0 +1,2409 @@
+<!DOCTYPE html>
+<!-- Built by scripts/build.mjs from src/shuffler/ — edit the sources there, not this file. -->
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DOCX Metadata Editor</title>
+<style>
+:root{
+  --bg:#0e1116;--panel:#161a20;--panel2:#1c2128;--line:#272d37;--line2:#333a46;
+  --txt:#e7eaef;--mut:#8b93a3;--acc:#4f8ef7;--acc2:#3a72cc;
+  --warn:#e7a33e;--ok:#4cc38a;--bad:#f06a6a;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--txt);font:14px/1.55 -apple-system,"Segoe UI",Roboto,Arial,sans-serif;min-height:100vh}
+header{padding:24px 28px 16px;border-bottom:1px solid var(--line)}
+header h1{font-size:19px;font-weight:650;letter-spacing:.15px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header p{color:var(--mut);font-size:12.5px;margin-top:4px}
+main{max-width:1080px;margin:0 auto;padding:22px 28px 96px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin-bottom:16px}
+.card h2{font-size:12px;text-transform:uppercase;letter-spacing:1.1px;color:var(--mut);margin-bottom:14px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.card h2 .n{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:6px;background:var(--acc2);color:#fff;font-size:11px;letter-spacing:0;flex:none}
+#drop{border:1.5px dashed var(--line2);border-radius:12px;background:var(--panel);padding:36px 20px;text-align:center;cursor:pointer;transition:border-color .15s,background .15s}
+#drop:hover,#drop:focus-visible,#drop.over{border-color:var(--acc);background:var(--panel2);outline:none}
+#drop .big{font-size:15px;font-weight:600}
+#drop .small{color:var(--mut);font-size:12.5px;margin-top:5px}
+#drop.err{border-color:var(--bad)}
+#fileInfo{display:flex;gap:6px 18px;flex-wrap:wrap;color:var(--mut);font-size:12.5px}
+#fileInfo b{color:var(--txt);font-weight:600}
+.hidden{display:none!important}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:13px 18px}
+.fld label{display:block;font-size:11.5px;color:var(--mut);margin-bottom:4px;letter-spacing:.2px}
+.fld input,.fld select{width:100%;background:var(--panel2);border:1px solid var(--line);color:var(--txt);
+border-radius:8px;padding:8px 10px;font-size:13.5px;font-family:inherit;outline:none;transition:border-color .12s,box-shadow .12s}
+.fld input:focus-visible,.fld select:focus-visible{border-color:var(--acc);box-shadow:0 0 0 3px rgba(79,142,247,.15)}
+.fld input.changed{border-color:var(--warn)}
+.dtwrap{display:flex;gap:6px}
+.dtwrap input{flex:1;min-width:0}
+.btn{background:var(--acc2);color:#fff;border:1px solid transparent;border-radius:8px;padding:9px 16px;font-size:13.5px;
+font-weight:600;cursor:pointer;font-family:inherit;transition:background .12s,border-color .12s;white-space:nowrap}
+.btn:hover{background:var(--acc)}
+.btn:focus-visible{outline:none;box-shadow:0 0 0 3px rgba(79,142,247,.3)}
+.btn:disabled{opacity:.5;cursor:default}
+.btn.ghost{background:transparent;border-color:var(--line2);color:var(--txt)}
+.btn.ghost:hover{border-color:var(--acc);color:var(--acc);background:transparent}
+.btn.sm{padding:6px 10px;font-size:12px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;font-size:10.5px;text-transform:uppercase;letter-spacing:.7px;color:var(--mut);padding:6px 8px;border-bottom:1px solid var(--line);font-weight:600}
+td{padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+td input,td select{background:var(--panel2);border:1px solid var(--line);color:var(--txt);border-radius:7px;
+padding:6px 8px;font-size:13px;font-family:inherit;width:100%;outline:none;min-width:0}
+td input:focus-visible,td select:focus-visible{border-color:var(--acc);box-shadow:0 0 0 3px rgba(79,142,247,.15)}
+tr.emptyrow td{color:var(--mut);font-size:12.5px;padding:12px 8px;border-bottom:none}
+.del{background:none;border:none;color:var(--bad);cursor:pointer;font-size:15px;padding:4px 6px;border-radius:6px;line-height:1}
+.del:hover{background:rgba(240,106,106,.12)}
+.opts{display:flex;align-items:flex-start;gap:9px;color:var(--txt);font-size:13px;user-select:none;cursor:pointer;line-height:1.4}
+.optlist{display:flex;flex-direction:column;gap:9px}
+.grp{font-size:10.5px;text-transform:uppercase;letter-spacing:.9px;color:var(--mut);margin:16px 0 7px;font-weight:600}
+.opts input{accent-color:var(--acc);width:15px;height:15px;flex:none;margin-top:2px}
+#bar{position:sticky;bottom:0;background:rgba(14,17,22,.94);backdrop-filter:blur(8px);
+border-top:1px solid var(--line);padding:13px 28px;display:flex;gap:12px;align-items:center;justify-content:space-between;z-index:10}
+#bar .left{color:var(--mut);font-size:12.5px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#bar .right{display:flex;gap:10px;flex:none}
+#toast{position:fixed;top:16px;right:20px;background:var(--ok);color:#06301c;font-weight:600;padding:10px 18px;border-radius:10px;font-size:13.5px;transition:transform .22s,opacity .22s;
+z-index:50;opacity:0;pointer-events:none;max-width:min(420px,80vw);text-align:left;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+#toast.show{transform:translateY(0);opacity:1}
+#toast.err{background:var(--bad);color:#3a0606}
+.note{font-size:11.5px;color:var(--mut);margin-top:10px;line-height:1.5}
+.tag{display:inline-block;font-size:10.5px;background:var(--panel2);border:1px solid var(--line);border-radius:20px;padding:2px 9px;color:var(--mut);margin-left:2px;text-transform:none;letter-spacing:.3px;font-family:ui-monospace,Consolas,monospace}
+code{font:12px/1.4 ui-monospace,Consolas,monospace;background:#0b0e13;border:1px solid var(--line);border-radius:4px;padding:1px 4px}
+#diag{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.chip{font-size:11.5px;border-radius:20px;padding:3px 10px;border:1px solid var(--line2);color:var(--mut);background:var(--panel2);display:inline-flex;gap:6px;align-items:center}
+.chip b{color:var(--txt);font-weight:600}
+.chip.ok{border-color:rgba(76,195,138,.35);color:#a6e4c5}
+.chip.warn{border-color:rgba(231,163,62,.4);color:#f0cc92}
+.chip.bad{border-color:rgba(240,106,106,.45);color:#f5b0b0}
+#report{margin-top:14px;border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--panel2);font-size:12.5px}
+#report h3{font-size:11px;text-transform:uppercase;letter-spacing:.8px;color:var(--mut);margin-bottom:8px;font-weight:600}
+#report ul{list-style:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:5px 18px}
+#report li{display:flex;justify-content:space-between;gap:12px;border-bottom:1px dotted var(--line);padding-bottom:3px}
+#report li span{color:var(--mut)}
+#report li b{font-weight:600;font-variant-numeric:tabular-nums}
+.busy{position:fixed;inset:0;background:rgba(9,11,15,.55);display:flex;align-items:center;justify-content:center;z-index:40;font-size:13.5px;color:var(--txt);gap:10px}
+.spin{width:16px;height:16px;border:2px solid var(--line2);border-top-color:var(--acc);border-radius:50%;animation:sp .7s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media(max-width:640px){.grid{grid-template-columns:1fr}main{padding:16px 14px 96px}#bar{padding:12px 14px}header{padding:18px 14px 12px}td{padding:5px 4px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1>DOCX Metadata Editor <span class="tag">local · no upload · no libraries</span></h1>
+  <p>Edit core, extended and custom properties, timestamps and edit history of a .docx — entirely in this tab.</p>
+</header>
+
+<main>
+  <div id="drop" role="button" tabindex="0" aria-label="Choose a DOCX file">
+    <div class="big">Drop a .docx file here</div>
+    <div class="small">or click to browse — the file never leaves your machine</div>
+    <input type="file" id="picker" accept=".docx,.docm,.dotx,.dotm,application/vnd.openxmlformats-officedocument.wordprocessingml.document" class="hidden">
+  </div>
+
+  <div id="editor" class="hidden">
+    <div class="card" style="padding:14px 20px">
+      <div id="fileInfo"></div>
+      <div id="diag"></div>
+    </div>
+
+    <div class="card">
+      <h2><span class="n">1</span> Core properties <span class="tag">docProps/core.xml</span></h2>
+      <div class="grid" id="coreGrid"></div>
+      <div class="grid" style="margin-top:14px">
+        <div class="fld"><label for="dt_created">Created</label>
+          <div class="dtwrap"><input type="datetime-local" step="1" id="dt_created"><button class="btn ghost sm" type="button" data-now="dt_created">Now</button></div></div>
+        <div class="fld"><label for="dt_modified">Modified</label>
+          <div class="dtwrap"><input type="datetime-local" step="1" id="dt_modified"><button class="btn ghost sm" type="button" data-now="dt_modified">Now</button></div></div>
+        <div class="fld"><label for="dt_printed">Last printed — empty for none</label>
+          <div class="dtwrap"><input type="datetime-local" step="1" id="dt_printed"><button class="btn ghost sm" type="button" data-now="dt_printed">Now</button></div></div>
+      </div>
+      <div class="note">Shown in your local time, stored as UTC inside the file (no timezone suffix, like Word writes it).</div>
+    </div>
+
+    <div class="card">
+      <h2><span class="n">2</span> Extended properties <span class="tag">docProps/app.xml</span></h2>
+      <div class="grid" id="appGrid"></div>
+      <div class="note">Application statistics (pages, words, characters) are the ones Word wrote at its last save; they are not recomputed.</div>
+    </div>
+
+    <div class="card">
+      <h2><span class="n">3</span> Custom properties <span class="tag">docProps/custom.xml</span></h2>
+      <table>
+        <thead><tr><th scope="col" style="width:27%">Name</th><th scope="col" style="width:17%">Type</th><th scope="col" style="width:44%">Value</th><th scope="col" style="width:12%"></th></tr></thead>
+        <tbody id="customRows"></tbody>
+      </table>
+      <div style="margin-top:12px"><button class="btn ghost sm" id="addProp" type="button">+ Add property</button></div>
+      <div class="note">If the package has no custom-properties part yet, it is created with its content-type and relationship entries.</div>
+    </div>
+
+    <div class="card">
+      <h2><span class="n">4</span> Edit history <span class="tag">tracked changes · rsid · alt text · LaTeX</span></h2>
+      <div class="grid">
+        <div class="fld"><label for="histAnchor">Anchor — final save time</label>
+          <div class="dtwrap"><input type="datetime-local" step="1" id="histAnchor"><button class="btn ghost sm" type="button" data-now="histAnchor">Now</button></div></div>
+        <div class="fld"><label for="histSpan">History window</label>
+          <select id="histSpan">
+            <option value="14">2 weeks</option><option value="30">1 month</option>
+            <option value="90" selected>3 months</option><option value="180">6 months</option>
+            <option value="365">1 year</option>
+          </select></div>
+      </div>
+      <div class="grp">History</div>
+      <div class="optlist">
+        <label class="opts"><input type="checkbox" id="optAcceptChanges" checked> Accept all tracked changes and delete comments</label>
+        <label class="opts"><input type="checkbox" id="optScatterRsids" checked> Restamp revision IDs (<code>w:rsid*</code>) and rebuild the session table the way Word writes them</label>
+        <label class="opts"><input type="checkbox" id="optRecluster"> Spread the sessions over the document in uneven bursts</label>
+        <label class="opts"><input type="checkbox" id="optNormalizeMeta" checked> Keep dates, revision, editing time and statistics plausible</label>
+        <label class="opts"><input type="checkbox" id="optStats" checked> Recalculate words, characters and pages from the text</label>
+        <label class="opts"><input type="checkbox" id="optShufflePids" checked> Realistic custom-property <code>pid</code> gaps</label>
+      </div>
+      <div class="grp">Text &amp; pictures</div>
+      <div class="optlist">
+        <label class="opts"><input type="checkbox" id="optAltText" checked> Clear hidden picture descriptions and renumber picture objects</label>
+        <label class="opts"><input type="checkbox" id="optSpaces" checked> Replace LaTeX/typographic spaces with plain ones</label>
+        <label class="opts"><input type="checkbox" id="optMinus" checked> Replace the mathematical minus (−) with a keyboard hyphen</label>
+        <label class="opts"><input type="checkbox" id="optMarkup" checked> Unwrap pasted Markdown/LaTeX markup into plain text</label>
+        <label class="opts"><input type="checkbox" id="optChat" checked> Strip chat-assistant leftovers (citation tokens, tracking links, interface labels)</label>
+        <label class="opts"><input type="checkbox" id="optTextMicro"> Tidy metadata text (whitespace, punctuation spacing)</label>
+      </div>
+      <div class="grp">Layout &amp; package</div>
+      <div class="optlist">
+        <label class="opts"><input type="checkbox" id="optStyles" checked> Normalize generator styles — pandoc paragraphs, tags, <code>tblLook</code> and border colours</label>
+      </div>
+      <div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap">
+        <button class="btn" id="scrubBtn" type="button">Scrub history &amp; traces</button>
+      </div>
+      <div id="report" class="hidden"></div>
+      <div class="note">Runs the inverse of every check the provenance checker makes. History: accepts tracked changes, drops comments and <code>people.xml</code>, restamps every <code>w:rsid*</code> — each paragraph gets the session it was typed in, only a few runs carry one, and the <code>settings.xml</code> table lists several times more sessions than the text still shows, which is how Word leaves it. Text: LaTeX spaces, the mathematical minus, invisible characters, chat citation tokens and pasted Markdown/LaTeX markup become the plain characters a keyboard produces. Package: converter style names (<code>Compact</code>, <code>Source Code</code>, pandoc's <code>Table</code>, <code>…Tok</code>) move onto free variants with their formatting intact, hash bookmarks, picture names and generator names in the properties are replaced, missing Word parts are written, relationships that point nowhere are dropped, and the ZIP is rebuilt with Word's own part order, 1980 entry dates and flag bits. Then press <b>Save</b>.</div>
+    </div>
+  </div>
+</main>
+
+<div id="bar" class="hidden">
+  <div class="left" id="status">Ready.</div>
+  <div class="right">
+    <button class="btn ghost" id="resetBtn" type="button">Reload file</button>
+    <button class="btn" id="saveBtn" type="button">Save &amp; download .docx</button>
+  </div>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="busy" class="hidden"><div class="spin"></div><span id="busyText">Working…</span></div>
+
+<script>
+// =====================================================================
+// 1. ZIP reader / writer — deflate through the platform streams
+// =====================================================================
+const CRC_TABLE=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}return t;})();
+const crc32=data=>{let c=0xFFFFFFFF;for(let i=0;i<data.length;i++)c=CRC_TABLE[(c^data[i])&0xFF]^(c>>>8);return (c^0xFFFFFFFF)>>>0;};
+
+// 1980-01-01 00:00, the placeholder Word for Windows writes into every entry
+const WORD_RAW_DATE=33, WORD_RAW_TIME=0;
+
+async function inflateRaw(u8){
+  return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+}
+async function deflateRaw(u8){
+  return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer());
+}
+
+async function unzip(buf){
+  const dv=new DataView(buf);
+  let eocd=-1;
+  for(let i=buf.byteLength-22;i>=0;i--){ if(dv.getUint32(i,true)===0x06054b50){ eocd=i; break; } }
+  if(eocd<0) throw new Error('This file is not a DOCX package — no ZIP structure found.');
+  if(dv.getUint32(eocd+16,true)===0xFFFFFFFF) throw new Error('This package is too large to open in a browser (ZIP64).');
+  const count=dv.getUint16(eocd+10,true);
+  let cd=dv.getUint32(eocd+16,true);
+  const dec=new TextDecoder();
+  const files=[];
+  for(let i=0;i<count;i++){
+    if(dv.getUint32(cd,true)!==0x02014b50) throw new Error('The package is damaged (bad ZIP directory).');
+    const flags=dv.getUint16(cd+8,true);
+    const method=dv.getUint16(cd+10,true);
+    const rawTime=dv.getUint16(cd+12,true), rawDate=dv.getUint16(cd+14,true);
+    const csize=dv.getUint32(cd+20,true);
+    const nlen=dv.getUint16(cd+28,true), elen=dv.getUint16(cd+30,true), comlen=dv.getUint16(cd+32,true);
+    const lho=dv.getUint32(cd+42,true);
+    const name=dec.decode(new Uint8Array(buf,cd+46,nlen));
+    if(flags&1) throw new Error('"'+name+'" is encrypted — password-protected files are not supported.');
+    const lnlen=dv.getUint16(lho+26,true), lelen=dv.getUint16(lho+28,true);
+    const start=lho+30+lnlen+lelen;
+    const comp=new Uint8Array(buf,start,csize);
+    let data;
+    if(method===0) data=comp.slice();
+    else if(method===8) data=await inflateRaw(comp);
+    else throw new Error('Unsupported compression in "'+name+'" (method '+method+').');
+    files.push({name,data,rawTime,rawDate});
+    cd+=46+nlen+elen+comlen;
+  }
+  return files;
+}
+
+// The container is part of the signature: Word for Windows writes the same
+// 1980-01-01 placeholder date in every entry, deflates every XML part, marks
+// the entries with flag bits 0x0006 and records version-made-by 45.
+async function zip(files){
+  const enc=new TextEncoder();
+  const chunks=[], central=[];
+  let offset=0;
+  const isText=n=>/\.(xml|rels)$/i.test(n);
+  for(const f of files){
+    const nb=enc.encode(f.name);
+    const crc=crc32(f.data);
+    let body=f.data, method=0;
+    if(f.data.length){
+      const z=await deflateRaw(f.data);
+      if(isText(f.name)||z.length<f.data.length){ body=z; method=8; }
+    }
+    const flags=method===8?0x0006:0;
+    const lh=new DataView(new ArrayBuffer(30));
+    lh.setUint32(0,0x04034b50,true); lh.setUint16(4,20,true); lh.setUint16(6,flags,true);
+    lh.setUint16(8,method,true); lh.setUint16(10,WORD_RAW_TIME,true); lh.setUint16(12,WORD_RAW_DATE,true);
+    lh.setUint32(14,crc,true); lh.setUint32(18,body.length,true); lh.setUint32(22,f.data.length,true);
+    lh.setUint16(26,nb.length,true); lh.setUint16(28,0,true);
+    chunks.push(new Uint8Array(lh.buffer),nb,body);
+    central.push({nb,crc,csize:body.length,usize:f.data.length,method,flags,offset});
+    offset+=30+nb.length+body.length;
+  }
+  const cdStart=offset;
+  for(const c of central){
+    const cd=new DataView(new ArrayBuffer(46));
+    cd.setUint32(0,0x02014b50,true); cd.setUint16(4,45,true); cd.setUint16(6,20,true);
+    cd.setUint16(8,c.flags,true); cd.setUint16(10,c.method,true);
+    cd.setUint16(12,WORD_RAW_TIME,true); cd.setUint16(14,WORD_RAW_DATE,true);
+    cd.setUint32(16,c.crc,true); cd.setUint32(20,c.csize,true); cd.setUint32(24,c.usize,true);
+    cd.setUint16(28,c.nb.length,true); cd.setUint32(42,c.offset,true);
+    chunks.push(new Uint8Array(cd.buffer),c.nb);
+    offset+=46+c.nb.length;
+  }
+  const eocd=new DataView(new ArrayBuffer(22));
+  eocd.setUint32(0,0x06054b50,true);
+  eocd.setUint16(8,central.length,true); eocd.setUint16(10,central.length,true);
+  eocd.setUint32(12,offset-cdStart,true); eocd.setUint32(16,cdStart,true);
+  chunks.push(new Uint8Array(eocd.buffer));
+  let total=0; for(const c of chunks) total+=c.length;
+  const out=new Uint8Array(total); let p=0;
+  for(const c of chunks){ out.set(c,p); p+=c.length; }
+  return out;
+}
+</script>
+
+<script>
+"use strict";
+// =====================================================================
+// 2. Namespaces, small helpers
+// =====================================================================
+const $=s=>document.querySelector(s);
+const enc=new TextEncoder(), dec=new TextDecoder();
+const XMLNS_NS='http://www.w3.org/2000/xmlns/';
+const XML_NS='http://www.w3.org/XML/1998/namespace';
+const W_NS='http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+const NS={
+  cp:'http://schemas.openxmlformats.org/package/2006/metadata/core-properties',
+  dc:'http://purl.org/dc/elements/1.1/',
+  dcterms:'http://purl.org/dc/terms/',
+  xsi:'http://www.w3.org/2001/XMLSchema-instance',
+  ep:'http://schemas.openxmlformats.org/officeDocument/2006/extended-properties',
+  vt:'http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes',
+  cust:'http://schemas.openxmlformats.org/officeDocument/2006/custom-properties',
+  rel:'http://schemas.openxmlformats.org/package/2006/relationships',
+  ct:'http://schemas.openxmlformats.org/package/2006/content-types'
+};
+const PREFIX_HINT={[NS.cp]:'cp',[NS.dc]:'dc',[NS.dcterms]:'dcterms',[NS.xsi]:'xsi',[NS.ep]:'',[NS.vt]:'vt',[NS.cust]:'',[NS.rel]:'',[NS.ct]:''};
+
+const CORE_FIELDS=[
+  ['title','dc','title','Title'],
+  ['subject','dc','subject','Subject'],
+  ['creator','dc','creator','Creator (author)'],
+  ['keywords','cp','keywords','Keywords'],
+  ['description','dc','description','Description'],
+  ['lastModBy','cp','lastModifiedBy','Last modified by'],
+  ['revision','cp','revision','Revision'],
+  ['category','cp','category','Category'],
+  ['contentStatus','cp','contentStatus','Content status'],
+  ['language','dc','language','Language'],
+  ['identifier','dc','identifier','Identifier']
+];
+const APP_FIELDS=[
+  ['application','ep','Application','Application'],
+  ['appVersion','ep','AppVersion','App version'],
+  ['company','ep','Company','Company'],
+  ['manager','ep','Manager','Manager'],
+  ['totalTime','ep','TotalTime','Total editing time (min)'],
+  ['pages','ep','Pages','Pages'],
+  ['words','ep','Words','Words'],
+  ['chars','ep','Characters','Characters'],
+  ['charsSp','ep','CharactersWithSpaces','Characters (with spaces)'],
+  ['lines','ep','Lines','Lines'],
+  ['paras','ep','Paragraphs','Paragraphs']
+];
+const APP_NUMERIC=new Set(['totalTime','pages','words','chars','charsSp','lines','paras']);
+
+const state={files:[],coreDoc:null,appDoc:null,customDoc:null,fileName:'',origBuf:null,customExisted:false,busy:false};
+
+const p2=n=>String(n).padStart(2,'0');
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const rndInt=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const tick=()=>new Promise(r=>setTimeout(r,16));
+
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+
+// --- dates -----------------------------------------------------------
+// Word timestamps: "2026-09-02T14:45:00Z" (UTC). Files edited by other tools
+// may omit the suffix; treat those as UTC too, which is what Word means.
+function parseW3Cdt(s){
+  if(!s) return null;
+  s=String(s).trim();
+  if(!s) return null;
+  let iso=s;
+  if(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?(\.\d+)?$/.test(s)) iso=s+'Z';
+  const d=new Date(iso);
+  return isNaN(d)?null:d;
+}
+function toLocalInput(d){
+  if(!(d instanceof Date)||isNaN(d)) return '';
+  return `${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}T${p2(d.getHours())}:${p2(d.getMinutes())}:${p2(d.getSeconds())}`;
+}
+function toW3C(d){
+  if(!(d instanceof Date)||isNaN(d)) return '';
+  return `${d.getUTCFullYear()}-${p2(d.getUTCMonth()+1)}-${p2(d.getUTCDate())}T${p2(d.getUTCHours())}:${p2(d.getUTCMinutes())}:${p2(d.getUTCSeconds())}Z`;
+}
+const isoToLocal=iso=>{const d=parseW3Cdt(iso);return d?toLocalInput(d):'';};
+const localToIso=v=>{if(!v) return '';const d=new Date(v);return isNaN(d)?'':toW3C(d);};
+const localToDate=v=>{if(!v) return null;const d=new Date(v);return isNaN(d)?null:d;};
+
+// --- "Word-like" serializer -----------------------------------------
+// XMLSerializer reorders attributes, invents <tag></tag> and may drop the
+// original prefixes; Word's validators don't care, but readers and diff tools do.
+const serializeWordXml=(doc)=>{
+  const out=['<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\r\n'];
+  const escT=s=>s.replace(/[&<>\r]/g,c=>c==='&'?'&amp;':c==='<'?'&lt;':c==='>'?'&gt;':'&#13;');
+  const escA=s=>s.replace(/[&<"\r\n\t]/g,c=>c==='&'?'&amp;':c==='<'?'&lt;':c==='"'?'&quot;':c==='\r'?'&#13;':c==='\n'?'&#10;':'&#9;');
+  function walk(n,scope){
+    if(n.nodeType===1){
+      const q=n.prefix?n.prefix+':'+n.localName:n.localName;
+      const local=Object.assign({},scope);
+      const main=[];
+      for(let i=0;i<n.attributes.length;i++){
+        const a=n.attributes[i];
+        main.push([a.name,a.value]);
+        if(a.namespaceURI===XMLNS_NS||a.name==='xmlns'||a.name.startsWith('xmlns:')){
+          local[a.name==='xmlns'?'':a.name.slice(6)]=a.value;
+        }
+      }
+      const extra=[];
+      if(n.namespaceURI&&n.namespaceURI!==XMLNS_NS){
+        if(n.prefix){
+          if(local[n.prefix]!==n.namespaceURI){local[n.prefix]=n.namespaceURI;extra.push(['xmlns:'+n.prefix,n.namespaceURI]);}
+        }else if(local['']!==n.namespaceURI){local['']=n.namespaceURI;extra.push(['xmlns',n.namespaceURI]);}
+      }
+      for(let i=0;i<n.attributes.length;i++){
+        const a=n.attributes[i];
+        if(a.name==='xmlns'||a.name.startsWith('xmlns:')) continue;
+        if(a.prefix&&a.namespaceURI&&a.namespaceURI!==XMLNS_NS&&a.namespaceURI!==XML_NS&&local[a.prefix]!==a.namespaceURI){
+          local[a.prefix]=a.namespaceURI;extra.push(['xmlns:'+a.prefix,a.namespaceURI]);
+        }
+      }
+      out.push('<'+q);
+      for(const [k,v] of main) out.push(' '+k+'="'+escA(v)+'"');
+      for(const [k,v] of extra) out.push(' '+k+'="'+escA(v)+'"');
+      if(n.firstChild){
+        out.push('>');
+        for(let c=n.firstChild;c;c=c.nextSibling) walk(c,local);
+        out.push('</'+q+'>');
+      }else out.push('/>');
+    }else if(n.nodeType===3){
+      if(n.nodeValue) out.push(escT(n.nodeValue));
+    }else if(n.nodeType===4){
+      out.push('<![CDATA['+n.nodeValue.replace(/]]>/g,']]]]><![CDATA[>')+']]>');
+    }
+  }
+  if(doc.documentElement) walk(doc.documentElement,{});
+  return out.join('');
+};
+const serialize=serializeWordXml;
+
+// --- XML DOM helpers -------------------------------------------------
+function parseXml(txt){ return new DOMParser().parseFromString(txt,'application/xml'); }
+function parseChecked(txt,name){
+  const d=parseXml(txt);
+  const root=d.documentElement;
+  if(!root||root.localName==='parsererror'||d.getElementsByTagName('parsererror').length)
+    throw new Error(name+' is not valid XML.');
+  return d;
+}
+function declaredPrefix(doc,ns){
+  const root=doc.documentElement;
+  for(const a of root.attributes){
+    if(a.name==='xmlns'&&a.value===ns) return '';
+    if(a.namespaceURI===XMLNS_NS&&a.localName&&a.value===ns) return a.localName;
+  }
+  return null;
+}
+function ensurePrefix(doc,ns,hint){
+  const known=declaredPrefix(doc,ns);
+  if(known!==null) return known;
+  let p=hint||'ns', i=2;
+  while(declaredPrefix(doc,ns)===null && doc.documentElement.getAttribute('xmlns:'+p)!==null) p=(hint||'ns')+(i++);
+  doc.documentElement.setAttributeNS(XMLNS_NS,'xmlns:'+p,ns);
+  return p;
+}
+function makeEl(doc,ns,tag,hint){
+  const p=ensurePrefix(doc,ns,hint);
+  return doc.createElementNS(ns,p?p+':'+tag:tag);
+}
+function getEl(doc,ns,tag){ return doc.getElementsByTagNameNS(ns,tag)[0]||null; }
+function getVal(doc,ns,tag){ const e=getEl(doc,ns,tag); return e?e.textContent:''; }
+function setVal(doc,ns,tag,val,dropEmpty){
+  let e=getEl(doc,ns,tag);
+  if(val===''){ if(e&&dropEmpty) e.remove(); else if(e) e.textContent=''; return; }
+  if(!e){ e=makeEl(doc,ns,tag,PREFIX_HINT[ns]); doc.documentElement.appendChild(e); }
+  e.textContent=val;
+}
+function setDate(doc,tag,iso){
+  let e=getEl(doc,NS.dcterms,tag);
+  const p=ensurePrefix(doc,NS.dcterms,'dcterms');
+  if(!e){ e=doc.createElementNS(NS.dcterms,p+':'+tag); doc.documentElement.appendChild(e); }
+  e.setAttributeNS(NS.xsi,'xsi:type',p+':W3CDTF');
+  e.textContent=iso;
+}
+
+// --- tiny UI helpers -------------------------------------------------
+let toastTimer=null;
+function toast(msg,isErr){
+  const t=$('#toast');
+  t.textContent=msg;
+  t.className=isErr?'show err':'show';
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>{t.className='';},isErr?5000:2600);
+}
+function setBusy(on,text){
+  state.busy=!!on;
+  const b=$('#busy');
+  if(on){ $('#busyText').textContent=text||'Working…'; b.classList.remove('hidden'); }
+  else b.classList.add('hidden');
+  document.querySelectorAll('#bar button,#scrubBtn,#addProp').forEach(el=>{ el.disabled=!!on; });
+}
+const setStatus=t=>{ $('#status').textContent=t; };
+</script>
+<script>
+"use strict";
+// =====================================================================
+// 3. Package model
+// =====================================================================
+const findPart=name=>state.files.find(f=>f.name===name)||null;
+function partText(name){ const f=findPart(name); return f?dec.decode(f.data):null; }
+function writePart(name,doc){ const f=findPart(name); if(!f) return false; f.data=enc.encode(serialize(doc)); return true; }
+
+function ctOverrides(doc){
+  const ns=doc.documentElement.namespaceURI||NS.ct;
+  let list=[...doc.getElementsByTagNameNS(ns,'Override')];
+  if(!list.length) list=[...doc.getElementsByTagName('Override')];
+  return list;
+}
+function ensureContentType(partName,contentType){
+  const f=findPart('[Content_Types].xml');
+  if(!f) return;
+  const doc=parseXml(partText('[Content_Types].xml'));
+  if(ctOverrides(doc).some(o=>o.getAttribute('PartName')===partName)) return;
+  const root=doc.documentElement;
+  const ns=root.namespaceURI||NS.ct;
+  const el=doc.createElementNS(ns,(root.prefix?root.prefix+':':'')+'Override');
+  el.setAttribute('PartName',partName);
+  el.setAttribute('ContentType',contentType);
+  root.appendChild(el);
+  writePart('[Content_Types].xml',doc);
+}
+function relsOf(name){
+  const f=findPart(name);
+  if(!f) return null;
+  const doc=parseXml(partText(name));
+  const ns=doc.documentElement.namespaceURI||NS.rel;
+  let list=[...doc.getElementsByTagNameNS(ns,'Relationship')];
+  if(!list.length) list=[...doc.getElementsByTagName('Relationship')];
+  return {doc,ns,list};
+}
+function ensureRelationship(type,target){
+  const r=relsOf('_rels/.rels');
+  if(!r) return;
+  if(r.list.some(x=>x.getAttribute('Type')===type)) return;
+  let max=0;
+  r.list.forEach(x=>{const m=/rId(\d+)/.exec(x.getAttribute('Id')||'');if(m)max=Math.max(max,+m[1]);});
+  const el=r.doc.createElementNS(r.ns,(r.doc.documentElement.prefix?r.doc.documentElement.prefix+':':'')+'Relationship');
+  el.setAttribute('Id','rId'+(max+1));
+  el.setAttribute('Type',type);
+  el.setAttribute('Target',target);
+  r.doc.documentElement.appendChild(el);
+  writePart('_rels/.rels',r.doc);
+}
+</script>
+<script>
+"use strict";
+// =====================================================================
+// 4. Field grid + custom properties
+// =====================================================================
+function buildGrid(containerId,fields,docKey){
+  const g=$(containerId);
+  for(const [id,pfx,tag,label] of fields){
+    const wrap=document.createElement('div');
+    wrap.className='fld';
+    wrap.innerHTML=`<label for="f_${id}">${esc(label)}</label>`+
+      `<input type="text" id="f_${id}" data-doc="${docKey}" data-ns="${NS[pfx]}" data-tag="${esc(tag)}" spellcheck="false" autocomplete="off">`;
+    g.appendChild(wrap);
+  }
+}
+buildGrid('#coreGrid',CORE_FIELDS,'core');
+buildGrid('#appGrid',APP_FIELDS,'app');
+APP_FIELDS.forEach(([id])=>{ if(APP_NUMERIC.has(id)){ const el=$('#f_'+id); el.type='number'; el.min='0'; el.step='1'; } });
+
+const TYPE_LABEL={text:'Text',int:'Integer',decimal:'Decimal',date:'Date',bool:'Yes/No'};
+const TYPE_TAG={text:'lpwstr',int:'i4',decimal:'r8',bool:'bool',date:'filetime'};
+
+function valueInput(type,val){
+  if(type==='bool') return `<select class="cpv"><option value="yes"${val==='yes'?' selected':''}>Yes</option><option value="no"${val==='no'?' selected':''}>No</option></select>`;
+  if(type==='date') return `<input type="datetime-local" step="1" class="cpv" value="${esc(val)}">`;
+  if(type==='int'||type==='decimal') return `<input type="number"${type==='decimal'?' step="any"':''} class="cpv" value="${esc(val)}">`;
+  return `<input type="text" class="cpv" value="${esc(val||'')}" spellcheck="false">`;
+}
+function addCustomRow(name='',type='text',val=''){
+  const tb=$('#customRows');
+  const empty=tb.querySelector('.emptyrow');
+  if(empty) empty.remove();
+  const tr=document.createElement('tr');
+  tr.innerHTML=`<td><input class="cpn" placeholder="Property name" value="${esc(name||'')}" spellcheck="false"></td>`+
+    `<td><select class="cpt">${['text','int','decimal','date','bool'].map(t=>`<option value="${t}"${t===type?' selected':''}>${TYPE_LABEL[t]}</option>`).join('')}</select></td>`+
+    `<td class="cpvcell">${valueInput(type,val)}</td>`+
+    `<td><button class="del" type="button" title="Remove property" aria-label="Remove property">✕</button></td>`;
+  tr.querySelector('.del').onclick=()=>{ tr.remove(); if(!$('#customRows').children.length) showCustomEmpty(); };
+  tr.querySelector('.cpt').onchange=e=>{ tr.querySelector('.cpvcell').innerHTML=valueInput(e.target.value,''); };
+  tb.appendChild(tr);
+  return tr;
+}
+$('#addProp').onclick=()=>addCustomRow().querySelector('.cpn').focus();
+
+function renderCustomRows(){
+  const tb=$('#customRows');
+  tb.innerHTML='';
+  if(state.customDoc){
+    for(const p of [...state.customDoc.getElementsByTagNameNS(NS.cust,'property')]){
+      const child=p.firstElementChild;
+      let type='text', val='';
+      if(child){
+        type={lpwstr:'text',i4:'int',r8:'decimal',bool:'bool',filetime:'date'}[child.localName]||'text';
+        val=child.textContent||'';
+        if(type==='date') val=isoToLocal(val);
+        if(type==='bool') val=(val==='true'||val==='1')?'yes':'no';
+      }
+      addCustomRow(p.getAttribute('name'),type,val);
+    }
+  }
+  if(!tb.children.length) showCustomEmpty();
+}
+function showCustomEmpty(){
+  const tb=$('#customRows');
+  if(tb.querySelector('.emptyrow')) return;
+  const tr=document.createElement('tr');
+  tr.className='emptyrow';
+  tr.innerHTML='<td colspan="4">No custom properties in this file.</td>';
+  tb.appendChild(tr);
+}
+</script>
+<script>
+"use strict";
+// =====================================================================
+// 5. Load a package
+// =====================================================================
+async function loadFile(file){
+  if(state.busy) return;
+  setBusy(true,'Reading package…');
+  try{
+    await tick();
+    const buf=await file.arrayBuffer();
+    const files=await unzip(buf);
+    const names=files.map(f=>f.name);
+    if(!names.includes('[Content_Types].xml')) throw new Error('Not a Word document — the package has no [Content_Types].xml.');
+    if(!names.includes('word/document.xml')) throw new Error('Not a .docx file — the package has no word/document.xml.');
+
+    // parse everything before touching the current document, so a bad file
+    // cannot leave the editor in a half-replaced state
+    const core=files.find(f=>f.name==='docProps/core.xml');
+    const app=files.find(f=>f.name==='docProps/app.xml');
+    const cust=files.find(f=>f.name==='docProps/custom.xml');
+    const coreDoc=core?parseChecked(dec.decode(core.data),'docProps/core.xml'):null;
+    const appDoc=app?parseChecked(dec.decode(app.data),'docProps/app.xml'):null;
+    const customDoc=cust?parseChecked(dec.decode(cust.data),'docProps/custom.xml'):null;
+
+    state.files=files;
+    state.origBuf=buf;
+    state.fileName=file.name;
+    state.coreDoc=coreDoc;
+    state.appDoc=appDoc;
+    state.customDoc=customDoc;
+    state.customExisted=!!cust;
+
+    fillForm();
+    $('#fileInfo').innerHTML=
+      `<span>File: <b>${esc(file.name)}</b></span>`+
+      `<span>Size: <b>${(file.size/1024).toFixed(1)} KB</b></span>`+
+      `<span>Parts: <b>${state.files.length}</b></span>`+
+      `<span>docProps: <b>${['core','app','custom'].filter(k=>findPart('docProps/'+k+'.xml')).join(', ')||'none'}</b></span>`;
+    $('#report').classList.add('hidden');
+    $('#editor').classList.remove('hidden');
+    $('#bar').classList.remove('hidden');
+    $('#drop').classList.add('hidden');
+    renderDiagnostics();
+    setStatus('Loaded. Edit the fields, scrub the history, then save.');
+    toast('File loaded');
+  }catch(e){
+    toast(e.message||String(e),true);
+  }finally{
+    setBusy(false);
+  }
+}
+
+function fillForm(){
+  for(const [id,pfx,tag] of CORE_FIELDS){
+    const el=$('#f_'+id);
+    el.value=state.coreDoc?getVal(state.coreDoc,NS[pfx],tag):'';
+    el.dataset.orig=el.value;
+    el.classList.remove('changed');
+  }
+  for(const [id,,tag] of APP_FIELDS){
+    const el=$('#f_'+id);
+    el.value=state.appDoc?getVal(state.appDoc,NS.ep,tag):'';
+    el.dataset.orig=el.value;
+    el.classList.remove('changed');
+  }
+  $('#dt_created').value=state.coreDoc?isoToLocal(getVal(state.coreDoc,NS.dcterms,'created')):'';
+  $('#dt_modified').value=state.coreDoc?isoToLocal(getVal(state.coreDoc,NS.dcterms,'modified')):'';
+  $('#dt_printed').value=state.coreDoc?isoToLocal(getVal(state.coreDoc,NS.cp,'lastPrinted')):'';
+  for(const id of ['dt_created','dt_modified','dt_printed']){
+    const el=$('#'+id); el.dataset.orig=el.value; el.classList.remove('changed');
+  }
+  $('#histAnchor').value=$('#dt_modified').value||toLocalInput(new Date());
+  delete $('#histAnchor').dataset.dirty;
+  renderCustomRows();
+}
+</script>
+<script>
+"use strict";
+// =====================================================================
+// 6. Diagnostics — the things that give a file away
+// =====================================================================
+function analyze(){
+  const a={ins:0,del:0,moved:0,comments:0,commentParts:[],rsidAttrs:new Set(),rsidTable:new Set(),trackChanges:false,
+    runs:0,unmarked:0,spaces:0,minus:0,alt:0};
+  const SP=/[\u00a0\u2000-\u200a\u202f\u205f\u3000]/g;
+  for(const f of state.files){
+    if(!/^word\/.*\.xml$/i.test(f.name)) continue;
+    const t=dec.decode(f.data);
+    if(f.name==='word/settings.xml'){
+      a.trackChanges=/<w:trackRevisions\b/.test(t);
+      for(const m of t.matchAll(/<w:rsid\b[^>]*w:val="([0-9A-Fa-f]{8})"/g)) a.rsidTable.add(m[1].toUpperCase());
+      continue;
+    }
+    a.ins+=(t.match(/<w:ins\b/g)||[]).length;
+    a.del+=(t.match(/<w:del\b/g)||[]).length;
+    a.moved+=(t.match(/<w:moveFrom\b|<w:moveTo\b/g)||[]).length;
+    a.comments+=(t.match(/<w:commentRangeStart\b/g)||[]).length;
+    for(const m of t.matchAll(/\bw:rsid[A-Za-z]*="([0-9A-Fa-f]{8})"/g)) a.rsidAttrs.add(m[1].toUpperCase());
+    const tags=t.match(/<w:r\b[^>]*>/g)||[];
+    a.runs+=tags.length;
+    a.unmarked+=tags.filter(x=>!x.includes('w:rsidR=')).length;
+    a.spaces+=(t.match(SP)||[]).length;
+    a.minus+=(t.match(/\u2212/g)||[]).length;
+    a.alt+=(t.match(/\bdescr="|\balt="/g)||[]).length;
+  }
+  a.commentParts=state.files.map(f=>f.name).filter(n=>/^word\/(comments|people).*\.xml$/i.test(n));
+  return a;
+}
+
+function renderDiagnostics(){
+  const box=$('#diag');
+  const chips=[];
+  const push=(cls,html)=>chips.push(`<span class="chip ${cls}">${html}</span>`);
+  const created=state.coreDoc?parseW3Cdt(getVal(state.coreDoc,NS.dcterms,'created')):null;
+  const modified=state.coreDoc?parseW3Cdt(getVal(state.coreDoc,NS.dcterms,'modified')):null;
+  const a=analyze();
+  const now=new Date();
+
+  if(!state.coreDoc) push('warn','No <b>core.xml</b>');
+  if(!state.appDoc) push('warn','No <b>app.xml</b>');
+  if(created&&modified){
+    if(created>modified) push('bad','Created is <b>after</b> Modified');
+    else{
+      const d=Math.max(1,Math.round((modified-created)/864e5));
+      push('ok',`<b>${d}</b> ${d===1?'day':'days'} of history`);
+    }
+  }
+  if(modified&&modified>now) push('warn','Modified is in the <b>future</b>');
+  if(a.ins||a.del||a.moved) push('warn',`<b>${a.ins}</b> ins · <b>${a.del}</b> del${a.moved?` · <b>${a.moved}</b> moves`:''}`);
+  else push('ok','No tracked changes');
+  if(a.comments||a.commentParts.length) push('warn',`<b>${a.comments}</b> comment mark${a.comments===1?'':'s'}${a.commentParts.length?' · parts':''}`);
+  if(a.trackChanges) push('warn','Track Changes is <b>on</b>');
+  if(a.rsidAttrs.size||a.rsidTable.size){
+    const missing=[...a.rsidAttrs].filter(v=>!a.rsidTable.has(v));
+    const label=`<b>${a.rsidAttrs.size}</b> rsid in text · <b>${a.rsidTable.size}</b> in settings`;
+    if(a.rsidTable.size&&!missing.length) push('ok',label);
+    else if(!a.rsidTable.size) push('warn',`${label} — table missing`);
+    else push('warn',`${label} — <b>${missing.length}</b> not listed`);
+  }
+  const zipDates=new Set(state.files.map(f=>f.rawDate!=null?`${f.rawDate}`:''));
+  if(zipDates.size>1) push('warn','ZIP timestamps are <b>mixed</b>');
+  else push('ok','ZIP timestamps uniform');
+  if(a.runs&&(a.runs-a.unmarked)/a.runs>=0.30)
+    push('warn',`<b>${Math.round(100*(a.runs-a.unmarked)/a.runs)}%</b> of runs carry their own session id`);
+  if(a.spaces) push('warn',`<b>${a.spaces}</b> LaTeX/typographic spaces`);
+  if(a.minus) push('warn',`<b>${a.minus}</b> math minus signs`);
+  if(a.alt) push('warn',`<b>${a.alt}</b> picture descriptions`);
+  const st=styleTraces();
+  if(st.tables||st.looks) push('warn',`<b>${st.tables||st.looks}</b> generator tables`);
+  if(st.paras) push('warn',`<b>${st.paras}</b> paragraphs in generator styles`);
+  if(st.borders) push('warn',`<b>${st.borders}</b> hard-coded border colours`);
+  const revNow=state.coreDoc?parseInt(getVal(state.coreDoc,NS.cp,'revision'),10):0;
+  if(revNow>0&&a.rsidAttrs.size&&a.rsidAttrs.size<Math.max(4,revNow*0.15))
+    push('bad',`<b>${a.rsidAttrs.size}</b> sessions for <b>${revNow}</b> saves`);
+  box.innerHTML=chips.join('');
+}
+</script>
+<script>
+"use strict";
+// =====================================================================
+// 7. Laundering pipeline — the inverse of docx-detector.html
+//    Every pass below exists because exactly one check in the provenance
+//    checker measures that property, and each is listed with its reason.
+// =====================================================================
+const MATH_NS='http://schemas.openxmlformats.org/officeDocument/2006/math';
+const WORD_APP='Microsoft Office Word';
+const WORD_APPVER='16.0000';
+const STD_DECL='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\r\n';
+
+// Names the checker treats as converter-only; definitions and uses are removed.
+const normStyle=s=>String(s||'').toLowerCase().replace(/[\s_\-]+/g,'');
+const GEN_STYLE_NAMES=new Set(['bodytext','firstparagraph','compact','table','sourcecode','imagecaption',
+  'bibliography','definition','definitionterm','figure','author','abstract','abstracttitle',
+  'blocktext','tablecaption','footnoteblocktext']);
+const PANDOC_ONLY_USED=new Set(['compact','firstparagraph','tablecaption','imagecaption','captionedfigure',
+  'sourcecode','definitionterm','definition','abstracttitle']);
+const WORD_BOOKMARK=/^_(?:Toc|Ref|Hlk|Hlt|Int|GoBack|MailEndCompose|ENREF|Mendeley|Bookmark)/i;
+const GEN_APP_RE=/\b(?:python-docx|docxtemplater|docxtpl|officegen|apache poi|xlsxwriter|python-pptx|html-to-docx|html-docx(?:-js)?|htmldocx|pandoc|docx4j|aspose|spire\.doc|syncfusion|itext|mammoth|pizzip|jszip)\b/i;
+const INVISIBLE_RE=/[\u00AD\u200B\u2060\uFEFF\u202A-\u202E\u2066-\u2069\u2062-\u2064]/g;
+const FIXED_SPACE_RE=/[\u2000-\u200A\u205F\u3000]/g;
+
+const CT={
+  styles:'application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml',
+  settings:'application/vnd.openxmlformats-officedocument.wordprocessingml.settings+xml',
+  fontTable:'application/vnd.openxmlformats-officedocument.wordprocessingml.fontTable+xml'
+};
+const RT={
+  styles:'http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles',
+  settings:'http://schemas.openxmlformats.org/officeDocument/2006/relationships/settings',
+  fontTable:'http://schemas.openxmlformats.org/officeDocument/2006/relationships/fontTable'
+};
+
+// parts that carry body text and session stamps (settings/styles are handled apart)
+const BODY_PART=/^word\/(?:document|glossary\/document|header\d*|footer\d*|footnotes|endnotes)\.xml$/i;
+const bodyParts=()=>state.files.filter(f=>BODY_PART.test(f.name));
+
+const isGenId=s=>GEN_STYLE_NAMES.has(normStyle(s))||PANDOC_ONLY_USED.has(normStyle(s))||/Tok$/.test(String(s||''));
+const paraOf=el=>{ for(let n=el.parentNode;n;n=n.parentNode){ if(n.localName==='p'&&n.namespaceURI===W_NS) return n; } return null; };
+const hasAncestor=(el,name)=>{ for(let n=el.parentNode;n;n=n.parentNode){ if(n.localName===name) return true; } return false; };
+const qOf=doc=>{ const p=declaredPrefix(doc,W_NS); if(p===null){ doc.documentElement.setAttributeNS(XMLNS_NS,'xmlns:w',W_NS); return 'w:'; } return p?p+':':''; };
+function parsePart(f){
+  let doc;
+  try{ doc=parseChecked(dec.decode(f.data),f.name); }catch(e){ return null; }
+  return doc;
+}
+
+// --- parts that Word always writes -----------------------------------
+const FONT_NAMES=['Calibri','Cambria','Times New Roman','Arial','Courier New'];
+function makeStylesXml(){
+  const border=['top','left','bottom','right','insideH','insideV']
+    .map(s=>`<w:${s} w:val="single" w:sz="4" w:space="0" w:color="auto"/>`).join('');
+  return STD_DECL+
+    `<w:styles xmlns:w="${W_NS}">`+
+    `<w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:eastAsia="Calibri" w:hAnsi="Calibri" w:cs="Calibri"/>`+
+      `<w:sz w:val="24"/><w:szCs w:val="24"/><w:lang w:val="en-US" w:eastAsia="en-US" w:bidi="ar-SA"/></w:rPr></w:rPrDefault>`+
+      `<w:pPrDefault><w:pPr><w:spacing w:after="160" w:line="259" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>`+
+    `<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style>`+
+    `<w:style w:type="character" w:default="1" w:styleId="DefaultParagraphFont"><w:name w:val="Default Paragraph Font"/>`+
+      `<w:uiPriority w:val="1"/><w:semiHidden/><w:unhideWhenUsed/></w:style>`+
+    `<w:style w:type="table" w:default="1" w:styleId="TableNormal"><w:name w:val="Normal Table"/>`+
+      `<w:uiPriority w:val="99"/><w:semiHidden/><w:unhideWhenUsed/><w:tblPr><w:tblInd w:w="0" w:type="dxa"/>`+
+      `<w:tblCellMar><w:top w:w="0" w:type="dxa"/><w:left w:w="108" w:type="dxa"/>`+
+      `<w:bottom w:w="0" w:type="dxa"/><w:right w:w="108" w:type="dxa"/></w:tblCellMar></w:tblPr></w:style>`+
+    `<w:style w:type="numbering" w:default="1" w:styleId="NoList"><w:name w:val="No List"/>`+
+      `<w:uiPriority w:val="99"/><w:semiHidden/><w:unhideWhenUsed/></w:style>`+
+    `<w:style w:type="table" w:styleId="TableGrid"><w:name w:val="Table Grid"/><w:basedOn w:val="TableNormal"/>`+
+      `<w:uiPriority w:val="59"/><w:tblPr><w:tblBorders>${border}</w:tblBorders></w:tblPr></w:style>`+
+    `<w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:basedOn w:val="Normal"/>`+
+      `<w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:spacing w:before="240" w:after="0"/>`+
+      `<w:outlineLvl w:val="0"/></w:pPr><w:rPr><w:b/><w:sz w:val="32"/><w:szCs w:val="32"/></w:rPr></w:style>`+
+    `<w:style w:type="paragraph" w:styleId="Heading2"><w:name w:val="heading 2"/><w:basedOn w:val="Normal"/>`+
+      `<w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:spacing w:before="200" w:after="0"/>`+
+      `<w:outlineLvl w:val="1"/></w:pPr><w:rPr><w:b/><w:sz w:val="26"/><w:szCs w:val="26"/></w:rPr></w:style>`+
+    `</w:styles>`;
+}
+function makeSettingsXml(){
+  return STD_DECL+
+    `<w:settings xmlns:w="${W_NS}"><w:zoom w:percent="100"/><w:defaultTabStop w:val="708"/>`+
+    `<w:characterSpacingControl w:val="doNotCompress"/><w:compat>`+
+    `<w:compatSetting w:name="compatibilityMode" w:uri="http://schemas.microsoft.com/office/word" w:val="15"/>`+
+    `</w:compat><w:rsids><w:rsidRoot w:val="00000000"/><w:rsid w:val="00000000"/></w:rsids>`+
+    `<w:themeFontLang w:val="en-US"/></w:settings>`;
+}
+function makeFontTableXml(){
+  return STD_DECL+`<w:fonts xmlns:w="${W_NS}">`+
+    FONT_NAMES.map(n=>`<w:font w:name="${n}"><w:charset w:val="CC"/><w:family w:val="swiss"/><w:pitch w:val="variable"/></w:font>`).join('')+
+    `</w:fonts>`;
+}
+
+function ensureRelFor(ownerPart,type,target){
+  const dir=ownerPart.replace(/[^/]*$/,'');
+  const base=ownerPart.replace(/^.*\//,'');
+  const relsName=dir+'_rels/'+base+'.rels';
+  let f=findPart(relsName);
+  if(!f){
+    const doc=parseXml(STD_DECL+`<Relationships xmlns="${NS.rel}"></Relationships>`);
+    f={name:relsName,data:enc.encode(serialize(doc))};
+    state.files.push(f);
+  }
+  const doc=parseXml(dec.decode(f.data));
+  const ns=doc.documentElement.namespaceURI||NS.rel;
+  let list=[...doc.getElementsByTagNameNS(ns,'Relationship')];
+  if(!list.length) list=[...doc.getElementsByTagName('Relationship')];
+  if(list.some(r=>(r.getAttribute('Type')||'')===type)) return;
+  let max=0;
+  for(const r of list){ const m=/rId(\d+)/.exec(r.getAttribute('Id')||''); if(m) max=Math.max(max,+m[1]); }
+  const root=doc.documentElement;
+  const el=doc.createElementNS(ns,(root.prefix?root.prefix+':':'')+'Relationship');
+  el.setAttribute('Id','rId'+(max+1));
+  el.setAttribute('Type',type);
+  el.setAttribute('Target',target);
+  root.appendChild(el);
+  writePart(relsName,doc);
+}
+
+// The checker asks for styles, settings, fonts and theme. Word always writes
+// them; a package without several of them was assembled by a library, so the
+// three that can be reproduced faithfully are added (a lone theme gap is not
+// a signal, and a hand-written theme is worse than none).
+function ensureStandardParts(stats){
+  const add=(name,ct,rel,make)=>{
+    if(findPart(name)) return;
+    state.files.push({name,data:enc.encode(make())});
+    ensureContentType('/'+name,ct);
+    ensureRelFor('word/document.xml',rel,name.replace(/^word\//,''));
+    stats.added.push(name);
+  };
+  add('word/styles.xml',CT.styles,RT.styles,makeStylesXml);
+  add('word/settings.xml',CT.settings,RT.settings,makeSettingsXml);
+  add('word/fontTable.xml',CT.fontTable,RT.fontTable,makeFontTableXml);
+}
+
+// --- container hygiene ------------------------------------------------
+function removeDirectoryEntries(){
+  state.files=state.files.filter(f=>!f.name.endsWith('/'));
+}
+function pruneContentTypes(stats){
+  const f=findPart('[Content_Types].xml');
+  if(!f) return;
+  const names=new Set(state.files.map(x=>x.name.toLowerCase()));
+  const doc=parseXml(dec.decode(f.data));
+  if(!doc||!doc.documentElement) return;
+  let changed=false;
+  for(const o of ctOverrides(doc)){
+    const p=o.getAttribute('PartName')||'';
+    if(!p) continue;
+    if(!names.has(p.replace(/^\//,'').toLowerCase())){ o.remove(); changed=true; stats.ctRemoved++; }
+  }
+  if(changed) writePart('[Content_Types].xml',doc);
+}
+function pruneDanglingRels(stats){
+  const names=new Set(state.files.map(f=>f.name.toLowerCase()));
+  for(const f of [...state.files]){
+    const m=/^(?:(.*)\/)?_rels\/(.*)\.rels$/i.exec(f.name);
+    if(!m) continue;
+    const base=m[1]?m[1]+'/':'', owner=m[2];
+    if(owner!==''&&!names.has((base+owner).toLowerCase())){
+      state.files=state.files.filter(x=>x!==f);
+      stats.relsRemoved++;
+      continue;
+    }
+    const doc=parseXml(dec.decode(f.data));
+    if(!doc||!doc.documentElement||doc.getElementsByTagName('parsererror').length) continue;
+    const ns=doc.documentElement.namespaceURI||NS.rel;
+    let list=[...doc.getElementsByTagNameNS(ns,'Relationship')];
+    if(!list.length) list=[...doc.getElementsByTagName('Relationship')];
+    let changed=false;
+    for(const r of list){
+      if(/External/i.test(r.getAttribute('TargetMode')||'')) continue;
+      let t=r.getAttribute('Target')||'';
+      try{ t=decodeURIComponent(t); }catch(e){}
+      let path;
+      if(t.startsWith('/')) path=t.slice(1);
+      else{
+        const out=[];
+        for(const s of (base+t).split('/')){ if(s==='..') out.pop(); else if(s!=='.'&&s!=='') out.push(s); }
+        path=out.join('/');
+      }
+      if(!names.has(path.toLowerCase())){ r.remove(); changed=true; stats.relsRemoved++; }
+    }
+    if(changed) writePart(f.name,doc);
+  }
+}
+
+// Outbound links keep the tracking parameter a chat assistant appends to the
+// sources it cites ("?utm_source=chatgpt.com"), which the checker reads as
+// "found through a chat tool".
+function cleanRelTargets(stats){
+  for(const f of state.files){
+    if(!/\.rels$/i.test(f.name)) continue;
+    const txt=dec.decode(f.data);
+    if(!/utm_source|oaicite|contentReference/i.test(txt)) continue;
+    const doc=parseXml(txt);
+    if(!doc||doc.getElementsByTagName('parsererror').length) continue;
+    let changed=false;
+    for(const el of doc.getElementsByTagName('*')){
+      if(typeof el.getAttribute!=='function'||!el.hasAttribute('Target')) continue;
+      const t=el.getAttribute('Target');
+      let v=t.replace(/[?&](?:amp;)?utm_source=(?:chatgpt\.com|openai)\b[^\s&"']*/gi,'');
+      v=v.replace(/[?&]$/,'');
+      if(v!==t){ el.setAttribute('Target',v); changed=true; stats.links++; }
+    }
+    if(changed) writePart(f.name,doc);
+  }
+}
+
+// Word writes [Content_Types].xml first, the body parts next and docProps last;
+// converters write docProps right after the body, which the checker measures.
+const PART_RANK=n=>{
+  if(n==='[Content_Types].xml') return 0;
+  if(n==='_rels/.rels') return 1;
+  if(n==='word/document.xml') return 2;
+  if(n==='word/_rels/document.xml.rels') return 3;
+  if(/^word\/theme\//.test(n)) return 4;
+  if(n==='word/settings.xml') return 5;
+  if(n==='word/styles.xml') return 6;
+  if(n==='word/webSettings.xml') return 7;
+  if(n==='word/fontTable.xml') return 8;
+  if(/^word\/media\//.test(n)) return 9;
+  if(/^word\//.test(n)) return 10;
+  if(/^customXml\//.test(n)) return 11;
+  if(n==='docProps/core.xml') return 12;
+  if(n==='docProps/app.xml') return 13;
+  if(/^docProps\//.test(n)) return 14;
+  return 15;
+};
+const reorderParts=()=>{ state.files.sort((a,b)=>PART_RANK(a.name)-PART_RANK(b.name)); };
+
+// Word's declaration is identical in every part; anything else means the part
+// was written by another program (and therefore replaced after Word saved).
+function normalizeDeclarations(stats){
+  for(const f of state.files){
+    if(!/\.(xml|rels)$/i.test(f.name)) continue;
+    const txt=dec.decode(f.data);
+    const m=/^\uFEFF?<\?xml[^>]*\?>\r?\n?/.exec(txt);
+    let out;
+    if(m) out=txt.slice(m[0].length);
+    else out=txt;
+    if(!m||m[0]!==STD_DECL){ stats.decls++; f.data=enc.encode(STD_DECL+out); }
+  }
+}
+</script>
+<script>
+"use strict";
+// =====================================================================
+// 7b. Style context — which styles are converter signatures, and what
+//     the document's own body style is
+// =====================================================================
+function styleCtx(){
+  const sp=findPart('word/styles.xml');
+  const doc=sp?parsePart(sp):null;
+  const defs=new Map();
+  if(doc){
+    for(const st of doc.getElementsByTagNameNS(W_NS,'style')){
+      const id=st.getAttributeNS(W_NS,'styleId')||st.getAttribute('w:styleId')||'';
+      if(!id) continue;
+      const nmEl=st.getElementsByTagNameNS(W_NS,'name')[0];
+      const nm=nmEl?(nmEl.getAttributeNS(W_NS,'val')||nmEl.getAttribute('w:val')||''):'';
+      const type=st.getAttributeNS(W_NS,'type')||st.getAttribute('w:type')||'paragraph';
+      defs.set(id,{id,name:nm,type,el:st});
+    }
+  }
+  const pUse=new Map(), tUse=new Map();
+  for(const f of bodyParts()){
+    const t=dec.decode(f.data);
+    for(const m of t.matchAll(/<w:pStyle\b[^>]*w:val="([^"]+)"/g)) pUse.set(m[1],(pUse.get(m[1])||0)+1);
+    for(const m of t.matchAll(/<w:tblStyle\b[^>]*w:val="([^"]+)"/g)) tUse.set(m[1],(tUse.get(m[1])||0)+1);
+  }
+  const sc={doc,defs,safeP:null,safeT:null,pUse,tUse,changes:new Map()};
+  const gen=id=>isGenStyleId(sc,id);
+  // paragraphs written in a converter style move onto the document's own
+  // default body style (Word's "Normal"), not onto whatever style ranks next
+  for(const d of defs.values()){
+    if(d.type==='paragraph'&&(d.el.getAttributeNS(W_NS,'default')||d.el.getAttribute('w:default'))==='1'&&!gen(d.id)){ sc.safeP=d.id; break; }
+  }
+  if(!sc.safeP) for(const [id] of [...pUse].sort((a,b)=>b[1]-a[1])) if(!gen(id)){ sc.safeP=id; break; }
+  if(!sc.safeP) sc.safeP='Normal';
+  for(const [id] of [...tUse].sort((a,b)=>b[1]-a[1])) if(!gen(id)){ sc.safeT=id; break; }
+  if(!sc.safeT&&defs.has('TableGrid')) sc.safeT='TableGrid';
+
+  // A definition whose id or name is converter-only gets a free variant name
+  // ("Body Text 2", "Compact2"): same formatting, nothing left to match.
+  const takenIds=new Set([...defs.keys()].map(s=>s.toLowerCase()));
+  const takenNames=new Set([...defs.values()].map(d=>normStyle(d.name)));
+  for(const d of defs.values()){
+    if(!gen(d.id)) continue;
+    const base=(d.id||'').replace(/\s+\d+$/,'');
+    let k=2, nid=null;
+    while(k<30){
+      const cand=base+k;
+      if(!isGenId(cand)&&!takenIds.has(cand.toLowerCase())){ nid=cand; break; }
+      k++;
+    }
+    if(!nid) continue;
+    takenIds.add(nid.toLowerCase());
+    let nname=null;
+    if(d.name&&gen(d.name)&&/^[A-Za-z]/.test(d.name)){
+      const nbase=d.name.replace(/\s+\d+$/,'');
+      k=2;
+      while(k<30){
+        const cand=nbase+' '+k;
+        if(!isGenId(cand)&&!takenNames.has(normStyle(cand))){ nname=cand; break; }
+        k++;
+      }
+      if(nname) takenNames.add(normStyle(nname));
+    }
+    sc.changes.set(d.id,{id:nid,name:nname||d.name});
+  }
+  return sc;
+}
+// The style id can be opaque ("a6") while its name ("Body Text") is the tell,
+// so both are checked, and for tables the definition's name as well.
+function isGenStyleId(sc,id){
+  if(!id) return false;
+  if(isGenId(id)) return true;
+  const d=sc&&sc.defs?sc.defs.get(id):null;
+  if(!d) return false;
+  if(isGenId(d.name)) return true;
+  if(d.type==='table'&&normStyle(d.name)==='table') return true;
+  return false;
+}
+
+// References to a renamed style follow it; a style that is converter-only but
+// not defined in styles.xml at all has nowhere to go, so it falls back.
+function retargetStyles(doc,q,sc,stats){
+  for(const el of [...doc.getElementsByTagNameNS(W_NS,'pStyle')]){
+    const v=el.getAttributeNS(W_NS,'val');
+    if(!v) continue;
+    if(sc.changes.has(v)){ el.setAttributeNS(W_NS,q+'val',sc.changes.get(v).id); stats.styleParas++; continue; }
+    if(!isGenStyleId(sc,v)) continue;
+    if(sc.safeP&&!isGenStyleId(sc,sc.safeP)) el.setAttributeNS(W_NS,q+'val',sc.safeP); else el.remove();
+    stats.styleParas++;
+  }
+  for(const el of [...doc.getElementsByTagNameNS(W_NS,'rStyle')]){
+    const v=el.getAttributeNS(W_NS,'val');
+    if(!v) continue;
+    if(sc.changes.has(v)){ el.setAttributeNS(W_NS,q+'val',sc.changes.get(v).id); stats.styleRuns++; continue; }
+    if(/Tok$/.test(v)||isGenStyleId(sc,v)){ el.remove(); stats.styleRuns++; }
+  }
+  for(const el of [...doc.getElementsByTagNameNS(W_NS,'tblStyle')]){
+    const v=el.getAttributeNS(W_NS,'val');
+    if(!v) continue;
+    if(sc.changes.has(v)){ el.setAttributeNS(W_NS,q+'val',sc.changes.get(v).id); stats.styleTables++; continue; }
+    if(!isGenStyleId(sc,v)) continue;
+    if(sc.safeT&&!isGenStyleId(sc,sc.safeT)) el.setAttributeNS(W_NS,q+'val',sc.safeT);
+    else{
+      const tbl=el.parentNode&&el.parentNode.parentNode;
+      el.remove();
+      if(tbl&&tbl.localName==='tbl') materializeTable(doc,q,tbl);
+    }
+    stats.styleTables++;
+  }
+  for(const el of doc.getElementsByTagNameNS(W_NS,'tblLook')){
+    const v=(el.getAttributeNS(W_NS,'val')||'').toUpperCase();
+    if(v&&v!=='04A0'){
+      el.setAttributeNS(W_NS,q+'val','04A0');
+      el.setAttributeNS(W_NS,q+'firstRow','1');
+      el.setAttributeNS(W_NS,q+'lastRow','0');
+      el.setAttributeNS(W_NS,q+'firstColumn','1');
+      el.setAttributeNS(W_NS,q+'lastColumn','0');
+      el.setAttributeNS(W_NS,q+'noHBand','0');
+      el.setAttributeNS(W_NS,q+'noVBand','1');
+      stats.tblLooks++;
+    }
+  }
+  for(const el of doc.getElementsByTagName('*')){
+    const p=el.parentNode;
+    if(!p||p.namespaceURI!==W_NS||!/(Borders|pBdr)$/.test(p.localName)) continue;
+    const c=el.getAttributeNS(W_NS,'color');
+    if(c&&c.toUpperCase()==='000000'){ el.setAttributeNS(W_NS,q+'color','auto'); stats.borders++; }
+  }
+}
+
+const TBLPR_ORDER=['tblStyle','tblpPr','tblOverlap','bidiVisual','tblStyleRowBandSize','tblStyleColBandSize',
+  'tblW','jc','tblCellSpacing','tblInd','tblBorders','shd','tblLayout','tblCellMar','tblLook','tblCaption','tblDescription'];
+function insertOrdered(parent,el){
+  const idx=TBLPR_ORDER.indexOf(el.localName);
+  if(idx>=0) for(const c of parent.children){
+    const j=TBLPR_ORDER.indexOf(c.localName);
+    if(j>idx){ parent.insertBefore(el,c); return; }
+  }
+  parent.appendChild(el);
+}
+function materializeTable(doc,q,tbl){
+  const tblPr=[...tbl.children].find(c=>c.localName==='tblPr');
+  if(!tblPr) return false;
+  for(const el of [...tbl.getElementsByTagNameNS(W_NS,'tcBorders')]) el.remove();
+  let b=[...tblPr.children].find(c=>c.localName==='tblBorders');
+  if(b) b.remove();
+  b=doc.createElementNS(W_NS,q+'tblBorders');
+  for(const side of ['top','left','bottom','right','insideH','insideV']){
+    const e=doc.createElementNS(W_NS,q+side);
+    e.setAttributeNS(W_NS,q+'val','single');
+    e.setAttributeNS(W_NS,q+'sz','4');
+    e.setAttributeNS(W_NS,q+'space','0');
+    e.setAttributeNS(W_NS,q+'color','auto');
+    b.appendChild(e);
+  }
+  insertOrdered(tblPr,b);
+  return true;
+}
+
+// Converter styles keep their formatting and their paragraph usage; only the
+// name and the id are moved out of the names a converter is known to emit, so
+// nothing changes on the page.
+function cleanStylesPart(sc,stats){
+  const doc=sc.doc;
+  if(!doc||!sc.changes.size) return;
+  const q=qOf(doc);
+  for(const [id,ch] of sc.changes){
+    const d=sc.defs.get(id);
+    if(!d) continue;
+    if(ch.id!==id){
+      d.el.setAttributeNS(W_NS,q+'styleId',ch.id);
+      // links inside styles.xml follow the id
+      for(const st of doc.getElementsByTagNameNS(W_NS,'style')){
+        for(const tag of ['basedOn','next','link']){
+          for(const e of st.getElementsByTagNameNS(W_NS,tag)){
+            if((e.getAttributeNS(W_NS,'val')||'')===id) e.setAttributeNS(W_NS,q+'val',ch.id);
+          }
+        }
+      }
+      stats.styleIds++;
+    }
+    if(ch.name!==d.name){
+      const nmEl=d.el.getElementsByTagNameNS(W_NS,'name')[0];
+      if(nmEl) nmEl.setAttributeNS(W_NS,q+'val',ch.name);
+      stats.stylesRenamed++;
+    }
+  }
+  const f=findPart('word/styles.xml');
+  if(f){ f.data=enc.encode(serialize(doc)); stats.parts++; }
+}
+</script>
+<script>
+"use strict";
+// =====================================================================
+// 7c. Session ids — Word stamps every paragraph and a few runs
+// =====================================================================
+function rsidTableValues(settingsDoc){
+  const set=new Set();
+  if(!settingsDoc) return set;
+  for(const el of settingsDoc.getElementsByTagNameNS(W_NS,'rsid')){
+    const v=el.getAttributeNS(W_NS,'val')||el.getAttribute('w:val');
+    if(v) set.add(v.toUpperCase());
+  }
+  return set;
+}
+const HEX8=()=>{
+  let v=0;
+  while(v===0) v=Math.floor(Math.random()*0x01000000);
+  return '00'+v.toString(16).toUpperCase().padStart(6,'0');
+};
+function makeRsidPool(n){
+  const pool=[], used=new Set();
+  while(pool.length<n){
+    const v=HEX8();
+    if(!used.has(v)){ used.add(v); pool.push(v); }
+  }
+  return pool;
+}
+function rsidCtx(o){
+  const parts=bodyParts();
+  const P=parts.reduce((n,f)=>n+(dec.decode(f.data).match(/<w:p[ >]/g)||[]).length,0);
+  const sf=findPart('word/settings.xml');
+  const existing=sf?rsidTableValues(parsePart(sf)).size:0;
+  // sessions still visible in the text: a handful of paragraphs share one
+  const slots=clamp(Math.round(P/16),3,36);
+  // Word never removes a session from the table, so it is several times the
+  // set of sessions that still own text (3-7x in genuine files)
+  const poolSize=clamp(Math.max(existing||0,Math.round(slots*4.2)+4,24),slots+8,420);
+  const pool=makeRsidPool(poolSize);
+  return {
+    P,slots,poolSize,pool,k:0,
+    slot:k=>pool[slots<=1?poolSize-1:Math.round(clamp(k,0,slots-1)*(poolSize-1)/(slots-1))],
+    // how often the document moves on to the next sitting: Word goes forward
+    // like a person typing, so a burst that mostly drifts forward is normal
+    advance:o&&o.recluster?0:clamp(1.35*slots/Math.max(1,P),0.01,0.45),
+    jump:o&&o.recluster?0.35:0.03,
+    runShare:0.10
+  };
+}
+function assignRsids(doc,q,rc,stats){
+  for(const el of doc.getElementsByTagName('*')){
+    for(const a of [...el.attributes]){
+      if(a.namespaceURI===W_NS&&a.localName.startsWith('rsid')) el.removeAttributeNode(a);
+    }
+  }
+  const ps=[...doc.getElementsByTagNameNS(W_NS,'p')];
+  for(const p of ps){
+    if(Math.random()<rc.advance) rc.k=Math.min(rc.slots-1,rc.k+1);
+    else if(Math.random()<rc.jump) rc.k=rndInt(0,rc.slots-1);
+    const v=rc.slot(rc.k);
+    p.setAttributeNS(W_NS,q+'rsidR',v);
+    p.setAttributeNS(W_NS,q+'rsidRDefault',v);
+    if(Math.random()<0.3) p.setAttributeNS(W_NS,q+'rsidP',rc.slot(Math.min(rc.slots-1,rc.k+rndInt(0,2))));
+    for(const r of p.getElementsByTagNameNS(W_NS,'r')){
+      if(paraOf(r)!==p) continue;         // runs of a nested paragraph belong to it
+      if(Math.random()>=rc.runShare) continue;
+      const rv=rc.slot(rndInt(0,rc.slots-1));
+      // Word omits the mark when it equals the paragraph default, so a mark
+      // that repeats it is exactly what a re-labelling tool leaves behind
+      if(rv!==v) r.setAttributeNS(W_NS,q+'rsidR',rv);
+    }
+  }
+  for(const tr of doc.getElementsByTagNameNS(W_NS,'tr')) tr.setAttributeNS(W_NS,q+'rsidR',rc.slot(rndInt(0,rc.slots-1)));
+  for(const sp of doc.getElementsByTagNameNS(W_NS,'sectPr')) sp.setAttributeNS(W_NS,q+'rsidR',rc.slot(rc.slots-1));
+  stats.rsidParas+=ps.length;
+}
+const SETTINGS_FOLLOWERS=new Set(['mathPr','uiCompat97To2003','attachedSchema','themeFontLang','clrSchemeMapping',
+  'doNotIncludeSubdocsInStats','doNotEmbedSmartTags','decimalSymbol','listSeparator']);
+function rebuildRsidTable(doc,pool){
+  const root=doc.documentElement;
+  for(const el of [...doc.getElementsByTagNameNS(W_NS,'rsids')]) el.remove();
+  const p=qOf(doc);
+  const wrap=doc.createElementNS(W_NS,p+'rsids');
+  const rootEl=doc.createElementNS(W_NS,p+'rsidRoot');
+  rootEl.setAttributeNS(W_NS,p+'val',pool[0]);
+  wrap.appendChild(rootEl);
+  for(const v of pool){
+    const e=doc.createElementNS(W_NS,p+'rsid');
+    e.setAttributeNS(W_NS,p+'val',v);
+    wrap.appendChild(e);
+  }
+  let placed=false;
+  for(const c of root.children){ if(SETTINGS_FOLLOWERS.has(c.localName)){ root.insertBefore(wrap,c); placed=true; break; } }
+  if(!placed) root.appendChild(wrap);
+}
+</script>
+<script>
+"use strict";
+// =====================================================================
+// 7d. Text-level traces
+// =====================================================================
+function textChars(doc,o,stats){
+  const fix=el=>{
+    const s=el.textContent||'';
+    let t=s;
+    if(o.spaces){
+      const m=s.match(FIXED_SPACE_RE);
+      if(m){ stats.spaces+=m.length; t=t.replace(FIXED_SPACE_RE,' '); }
+    }
+    if(o.minus){
+      const m=s.match(/\u2212/g);
+      if(m){ stats.minus+=m.length; t=t.replace(/\u2212/g,'-'); }
+    }
+    if(t!==s) el.textContent=t;
+  };
+  for(const el of doc.getElementsByTagNameNS(W_NS,'t')) fix(el);
+  for(const el of doc.getElementsByTagNameNS(MATH_NS,'t')) fix(el);
+}
+
+// A citation token usually arrives wrapped in brackets or followed by an
+// attribute object, so the whole group has to go: removing only the inner word
+// is what leaves the visible "[]" behind.
+const CHAT_TOKEN_RE=new RegExp(
+  'contentReference\\[\\s*oaicite[^\\]\\n]{0,40}\\]\\s*\\{[^{}\\n]{0,80}\\}'+
+  '|contentReference\\[\\s*oaicite[^\\]\\n]{0,40}\\]'+
+  '|\\[[^\\]\\n]{0,40}oaicite[^\\]\\n]{0,40}\\]'+
+  '|oaicite\\s*:?\\s*\\d*'+
+  '|【\\d+:\\d+†[^】]*】',
+  'gi');
+const LEFT_ATTRIBUTE_RE=/\{\s*index\s*=\s*\d+\s*\}/gi;
+const UTM_RE=/[?&](?:amp;)?utm_source=(?:chatgpt\.com|openai)[^\s"'<>)]*/gi;
+const CHAT_UI_RE=/^\s*(?:copy code|regenerate response|chatgpt said:|you said:)\s*$/i;
+const UNFILLED_RE=/(:\s*|\bby\s+|\s-\s*)(?:undefined(?![a-z])|null(?![a-z])|NaN(?![a-z]))/g;
+
+function removeChatTokens(s){
+  let t=s.replace(CHAT_TOKEN_RE,'');
+  if(t!==s){
+    t=t.replace(LEFT_ATTRIBUTE_RE,'').replace(/\[\s*\]/g,'');
+    // deleting a token at the very start of a run leaves its space behind
+    if(!/^[ \t]/.test(s)) t=t.replace(/^[ \t]+/,'');
+  }
+  return t;
+}
+
+// Index just past the sentence that starts at `from`, or -1 when the sentence
+// does not end inside this string. A dot inside a URL, a decimal or one of a
+// few abbreviations is not an end — that is what used to cut
+// "…https://example.com/study)." down to "com/study)." .
+const ABBREV_RE=/\b(?:e\.g|i\.e|etc|vs|cf|approx|dr|mr|mrs|ms|prof|fig|no|vol|pp|al|inc|ltd|st)\.$/i;
+function sentenceEnd(s,from){
+  const spans=[];
+  const urlRe=/https?:\/\/[^\s<>"')\]]+/gi;
+  let m;
+  while((m=urlRe.exec(s))){
+    let a=m.index, b=a+m[0].length;
+    while(b>a&&/[.,;:!?]/.test(s[b-1])) b--;
+    spans.push([a,b]);
+  }
+  const inUrl=i=>spans.some(([a,b])=>i>=a&&i<b);
+  const cap=Math.min(s.length,from+400);
+  for(let i=from;i<cap;i++){
+    const c=s[i];
+    if(c!=='.'&&c!=='!'&&c!=='?'&&c!=='…') continue;
+    if(inUrl(i)) continue;
+    if(c==='.'&&ABBREV_RE.test(s.slice(Math.max(0,i-8),i+1))) continue;
+    const next=s[i+1];
+    if(next===undefined) return s.length;
+    if(next==='\n') return i+1;
+    if(/[ \t]/.test(next)) return i+1;
+  }
+  return -1;
+}
+
+// "As an AI language model, …" is assistant boilerplate, not the author's
+// prose, so the whole sentence goes — up to a real sentence end. When the
+// sentence continues in the next run, the paragraph pass finishes the job.
+const AI_PHRASE_RE=/\bas an ai(?: language)? model\b/i;
+function stripAiBoilerplate(text,allowOpenEnd){
+  const re=/\bas an ai(?: language)? model\b/gi;
+  const atStart=/^[ \t]*as an ai(?: language)? model\b/i.test(text);
+  let out=text;
+  for(let guard=0;guard<6;guard++){
+    re.lastIndex=0;
+    const m=re.exec(out);
+    if(!m) break;
+    let end=sentenceEnd(out,m.index);
+    if(end<0){
+      if(!allowOpenEnd) break;
+      end=Math.min(out.length,m.index+400);
+    }
+    out=out.slice(0,m.index)+out.slice(end);
+  }
+  if(atStart) out=out.replace(/^[ \t]+/,'');
+  return out;
+}
+
+function cleanChatText(s,allowOpenEnd){
+  let t=removeChatTokens(s);
+  t=t.replace(UTM_RE,'');
+  t=stripAiBoilerplate(t,!!allowOpenEnd);
+  if(t!==s){
+    t=t.replace(/[ \t]{2,}/g,' ').replace(/\s+([.,;:!?])/g,'$1');
+    // a token that sat behind a label takes the label's dangling colon with it
+    t=t.replace(/:[ \t]*$/,'');
+  }
+  return t.replace(UNFILLED_RE,'$1');
+}
+function canDropParagraph(p){
+  if([...p.getElementsByTagName('*')].some(e=>/^(?:drawing|pict|object|tab|br|sectPr)$/.test(e.localName))) return false;
+  return !p.getElementsByTagNameNS(W_NS,'numPr').length;
+}
+// Invisible characters are junk in every case; the chat-assistant leftovers
+// (citation tokens, tracking parameters, interface labels) only on request.
+function chatPass(doc,o,stats){
+  const touched=new Set();
+  for(const t of doc.getElementsByTagNameNS(W_NS,'t')){
+    const s=t.textContent||'';
+    let v=s.replace(INVISIBLE_RE,'');
+    if(v!==s) stats.invisible+=s.length-v.length;
+    if(o.chat){
+      const u=cleanChatText(v);
+      if(u!==v){ stats.chat++; v=u; }
+    }
+    if(v!==s){
+      t.textContent=v;
+      const p=paraOf(t);
+      if(p) touched.add(p);
+    }
+  }
+  if(!o.chat) return;
+  // A phrase or a token split across runs is only visible in the whole
+  // paragraph, so anything left after the per-run pass is handled there.
+  for(const p of [...doc.getElementsByTagNameNS(W_NS,'p')]){
+    const ts=[...p.getElementsByTagNameNS(W_NS,'t')].filter(t=>paraOf(t)===p);
+    const joined=ts.map(t=>t.textContent).join('');
+    if(!joined.trim()){
+      // the paragraph held nothing but the removed token or phrase
+      if(touched.has(p)&&canDropParagraph(p)){ p.remove(); stats.chat++; }
+      continue;
+    }
+    CHAT_TOKEN_RE.lastIndex=0;
+    if(!CHAT_TOKEN_RE.test(joined)&&!AI_PHRASE_RE.test(joined)&&!CHAT_UI_RE.test(joined)) continue;
+    const out=CHAT_UI_RE.test(joined)?'':cleanChatText(joined,true);
+    if(out===joined) continue;
+    if(!out.trim()){
+      if(canDropParagraph(p)){ p.remove(); stats.chat++; }
+      continue;
+    }
+    if(ts[0]) ts[0].textContent=out;
+    for(let i=1;i<ts.length;i++) ts[i].textContent='';
+    stats.chat++;
+  }
+}
+
+// --- pasted Markdown / LaTeX -----------------------------------------
+const GREEK={alpha:'α',beta:'β',gamma:'γ',delta:'δ',epsilon:'ε',zeta:'ζ',eta:'η',theta:'θ',iota:'ι',kappa:'κ',
+  lambda:'λ',mu:'μ',nu:'ν',xi:'ξ',pi:'π',rho:'ρ',sigma:'σ',tau:'τ',upsilon:'υ',phi:'φ',chi:'χ',psi:'ψ',omega:'ω',
+  Sigma:'Σ',Delta:'Δ',Omega:'Ω',times:'×',cdot:'·',pm:'±',leq:'≤',geq:'≥',neq:'≠',approx:'≈',infty:'∞',
+  partial:'∂',nabla:'∇',sum:'∑',prod:'∏',int:'∫',sqrt:'√'};
+
+function cleanMarkupText(s){
+  let t=s;
+  t=t.replace(/\{\{[^}]{0,140}\}\}/g,'');
+  t=t.replace(/\{%-?[^%]{0,140}%\}/g,'');
+  t=t.replace(/\{[#/^][\w. -]{0,60}\}/g,'');
+  t=t.replace(/\{#[^}]{0,60}\}/g,'');
+  t=t.replace(/\{\.[\w-]{1,40}\}/g,'');
+  t=t.replace(/\[@([\w:.-]+)[^\]]{0,200}\]/g,'$1');
+  t=t.replace(/\[\^[\w-]{1,40}\]/g,'');
+  t=t.replace(/!?\[([^\]\n]{0,200})\]\(([^)\s]{1,600})\)/g,(m,txt,url)=>txt?txt+' ('+url+')':url);
+  t=t.replace(/`([^`\n]{1,160})`/g,'$1');
+  t=t.replace(/\*\*(?=\S)([^*\n]{1,300})\*\*/g,'$1');
+  t=t.replace(/__(?=\S)([^_\n]{1,300})__(?!\w)/g,'$1');
+  // Backslashes are ordinary characters in paths and in code; LaTeX is only
+  // unwrapped in a line that actually carries LaTeX.
+  if(LATEXISH.test(t)){
+    // unwrap $...$ while the commands inside still carry their backslash
+    t=t.replace(/\$\s*([^$\n]{1,160})\s*\$/g,(m,inner)=>/[\\^_]/.test(inner)?inner:m);
+    t=t.replace(/\\(?:textbf|textit|emph|underline|textrm|textsf|texttt|text|mathrm|mathbf|mathit|mbox|hbox|textnormal|section|subsection|subsubsection|caption)\*?\s*\{([^{}]{0,200})\}/g,'$1');
+    t=t.replace(/\\frac\s*\{([^{}]{0,80})\}\s*\{([^{}]{0,80})\}/g,'($1)/($2)');
+    t=t.replace(/\\(?:begin|end)\s*\{[^{}]{0,40}\}/g,'');
+    t=t.replace(/\\(?:cite[tp]?|ref|eqref|label|usepackage|documentclass|item|newpage|includegraphics|hline|footnote)\b\*?/g,'');
+    t=t.replace(/\\(?:quad|qquad|,|;|:|!)/g,' ');
+    t=t.replace(/\\\(|\\\)|\\\[|\\\]/g,'');
+    t=t.replace(/\\([A-Za-z]+)/g,(m,k)=>Object.prototype.hasOwnProperty.call(GREEK,k)?GREEK[k]:'');
+    t=t.replace(/\$\s*$/,'').replace(/^\s*\$/,'');
+  }
+  t=t.replace(/<\/?(?:div|span|br|p|b|i|strong|em|table|thead|tbody|tr|td|th|ul|ol|li|h[1-6]|sup|sub|code|pre|blockquote|a|font|hr|img)\b[^<>]{0,300}\/?>/gi,'');
+  t=t.replace(/~{2,}/g,'');
+  return t;
+}
+function cleanMarkupLine(s){
+  let t=s;
+  t=t.replace(/^\s*#{1,6}\s+/,'');
+  t=t.replace(/^\s*```[^\s`]*\s*$/,'');
+  t=t.replace(/^\s*```/,'');
+  t=t.replace(/^\s*:::\s*\S*\s*$/,'');
+  t=t.replace(/^\s*:::\s*/,'');
+  t=t.replace(/^\|?\s*:?-{3,}:?\s*(?:\|\s*:?-{3,}:?\s*)+\|?\s*$/,'');
+  // A single pair of bars is more often an absolute value than a table row,
+  // so only a line with two or more cell separators is unwrapped.
+  if(/^\|.*\|\s*$/.test(t)&&(t.match(/\|/g)||[]).length>=3){
+    t=t.replace(/^\s*\|/,'').replace(/\|\s*$/,'').replace(/\s*\|\s*/g,'   ').replace(/^\s+/,'').replace(/\s+$/,'');
+  }
+  return t;
+}
+const MARKUP_GATE=/[*_`#|<>\\$\[\]{}~]/;
+const LATEXISH=/\\(?:begin|end|frac|textbf|textit|emph|mathrm|mathbf|sqrt|alpha|beta|gamma|delta|theta|lambda|mu|pi|sigma|omega|times|cdot|pm|leq|geq|neq|approx|infty|sum|prod|int|partial|nabla)\b|\$[^$\n]{0,160}[\\^_][^$\n]{0,160}\$/;
+function markupPass(doc,stats){
+  for(const p of [...doc.getElementsByTagNameNS(W_NS,'p')]){
+    const ts=[...p.getElementsByTagNameNS(W_NS,'t')].filter(t=>paraOf(t)===p);
+    if(!ts.length) continue;
+    const joined=ts.map(t=>t.textContent).join('');
+    if(!joined||!MARKUP_GATE.test(joined)) continue;
+    let changed=false;
+    for(const t of ts){
+      const v=cleanMarkupText(t.textContent||'');
+      if(v!==t.textContent){ t.textContent=v; changed=true; }
+    }
+    const line=ts.map(t=>t.textContent).join('');
+    const out=cleanMarkupLine(line);
+    if(out!==line){
+      if(!out.trim()){
+        if(canDropParagraph(p)){ p.remove(); stats.markup++; continue; }
+      }
+      if(ts[0]) ts[0].textContent=out;
+      for(let i=1;i<ts.length;i++) ts[i].textContent='';
+      changed=true;
+    }
+    if(changed) stats.markup++;
+  }
+}
+
+// --- pictures, alt text, bookmarks -----------------------------------
+function clearAltText(doc){
+  const ALT=new Set(['docPr','cNvPr','shape','imagedata','OLEObject']);
+  let n=0;
+  for(const el of doc.getElementsByTagName('*')){
+    if(!ALT.has(el.localName)) continue;
+    for(const name of ['descr','title','alt']){
+      if(el.hasAttribute(name)){ el.removeAttribute(name); n++; }
+    }
+  }
+  return n;
+}
+function normalizePictures(doc,ctx,stats){
+  for(const el of doc.getElementsByTagName('*')){
+    if(el.localName!=='docPr') continue;
+    ctx.picSeq++;
+    const nm='Picture '+ctx.picSeq;
+    if(el.getAttribute('name')!==nm){ el.setAttribute('name',nm); stats.pictures++; }
+    if(el.getAttribute('id')!==String(ctx.picSeq)) el.setAttribute('id',String(ctx.picSeq));
+  }
+}
+function renameBookmarks(doc,q,stats){
+  const map=new Map();
+  const fresh=()=>'_Toc'+String(100000000+Math.floor(Math.random()*899999999));
+  for(const el of doc.getElementsByTagName('*')){
+    if(el.localName!=='bookmarkStart') continue;
+    const nm=el.getAttributeNS(W_NS,'name')||el.getAttribute('w:name')||'';
+    if(!nm) continue;
+    const hash=/^_[0-9a-f]{30,}$/.test(nm);
+    const slug=/^_[a-z][a-z0-9-]*$/.test(nm)&&!WORD_BOOKMARK.test(nm);
+    if(!hash&&!slug) continue;
+    let to=fresh();
+    while(map.has(to)||mapHasValue(map,to)) to=fresh();
+    map.set(nm,to);
+    el.setAttributeNS(W_NS,q+'name',to);
+    stats.bookmarks++;
+  }
+  if(!map.size) return;
+  for(const el of doc.getElementsByTagName('*')){
+    for(const a of [...el.attributes]){
+      if(a.localName==='anchor'&&map.has(a.value)) a.value=map.get(a.value);
+    }
+    if(el.localName==='instrText'&&el.textContent){
+      let t=el.textContent, ch=false;
+      for(const [from,to] of map) if(t.includes(from)){ t=t.split(from).join(to); ch=true; }
+      if(ch) el.textContent=t;
+    }
+  }
+}
+const mapHasValue=(m,v)=>{ for(const x of m.values()) if(x===v) return true; return false; };
+
+// --- embedded HTML/MHTML chunks (altChunk) ---------------------------
+// html-docx-js and similar libraries put the whole page into an embedded
+// MHTML part and let Word import it on open. That is not Word content, so the
+// html is unwrapped into ordinary paragraphs and the part is dropped.
+const R_NS='http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+
+function decodeQuotedPrintable(s){
+  return s.replace(/=\r?\n/g,'').replace(/=([0-9A-Fa-f]{2})/g,(m,h)=>String.fromCharCode(parseInt(h,16)));
+}
+function htmlToLines(html){
+  let t=html.replace(/<[^>]*\b(?:script|style)\b[^>]*>[\s\S]*?<\/\s*(?:script|style)\s*>/gi,'');
+  t=t.replace(/<\s*br\s*\/?>/gi,'\n');
+  t=t.replace(/<\s*\/\s*(?:p|div|h[1-6]|li|tr|table|blockquote|pre|ul|ol|section|article|header|footer)\s*>/gi,'\n');
+  t=t.replace(/<\/(?:td|th)>/gi,' ');
+  t=t.replace(/<[^>]+>/g,'');
+  t=t.replace(/&nbsp;/gi,' ').replace(/&amp;/gi,'&').replace(/&lt;/gi,'<').replace(/&gt;/gi,'>').replace(/&quot;/gi,'"')
+    .replace(/&#(\d+);/g,(m,d)=>String.fromCharCode(+d))
+    .replace(/&#x([0-9a-f]+);/gi,(m,h)=>String.fromCharCode(parseInt(h,16)));
+  return t.split(/\r?\n/).map(s=>s.replace(/[ \t]+/g,' ').trim()).filter(s=>s.length);
+}
+function chunkToHtml(part){
+  const txt=dec.decode(part.data);
+  if(/\.(?:html?|xhtml)$/i.test(part.name)) return txt;
+  // multipart MHTML: take the text/html body
+  const boundary=/boundary="?([^";\r\n]+)"?/i.exec(txt);
+  if(!boundary) return null;
+  const parts=txt.split('--'+boundary[1]);
+  for(const raw of parts){
+    const sep=raw.search(/\r?\n\r?\n/);
+    if(sep<0) continue;
+    const head=raw.slice(0,sep), body=raw.slice(sep).replace(/^\r?\n\r?\n/,'');
+    if(!/content-type:\s*text\/html/i.test(head)) continue;
+    if(/content-transfer-encoding:\s*quoted-printable/i.test(head)) return decodeQuotedPrintable(body);
+    if(/content-transfer-encoding:\s*base64/i.test(head)){
+      try{ return dec.decode(Uint8Array.from(atob(body.replace(/\s+/g,'')),c=>c.charCodeAt(0))); }catch(e){ return null; }
+    }
+    return body;
+  }
+  return null;
+}
+function inlineAltChunks(doc,q,stats){
+  const chunks=[...doc.getElementsByTagNameNS(W_NS,'altChunk')];
+  if(!chunks.length) return;
+  const relsPart=findPart('word/_rels/document.xml.rels');
+  const rels=relsPart?[...dec.decode(relsPart.data).matchAll(/<Relationship\b[^>]*>/g)].map(m=>m[0]):[];
+  const targetOf=id=>{
+    for(const r of rels){
+      const im=/Id="([^"]+)"/.exec(r);
+      if(!im||im[1]!==id) continue;
+      return (/Target="([^"]*)"/.exec(r)||[])[1]||null;
+    }
+    return null;
+  };
+  for(const ch of chunks){
+    const rid=ch.getAttributeNS(R_NS,'id')||ch.getAttribute('r:id')||'';
+    const target=targetOf(rid);
+    const name=target?(target.startsWith('/')?target.slice(1):'word/'+target.replace(/^\.\//,'')):null;
+    const part=name?findPart(name):null;
+    const html=part?chunkToHtml(part):null;
+    const lines=html?htmlToLines(html):[];
+    if(!lines.length) continue;
+    for(const line of lines){
+      const p=doc.createElementNS(W_NS,q+'p');
+      const r=doc.createElementNS(W_NS,q+'r');
+      const t=doc.createElementNS(W_NS,q+'t');
+      t.textContent=line;
+      r.appendChild(t); p.appendChild(r);
+      ch.parentNode.insertBefore(p,ch);
+    }
+    ch.remove();
+    stats.altChunks++;
+    if(name&&removePartAndRefs(name)) stats.removed.push(name);
+  }
+}
+
+// --- structural clean-ups --------------------------------------------
+function prunePreserve(doc,stats){
+  for(const t of doc.getElementsByTagNameNS(W_NS,'t')){
+    if(!t.hasAttributeNS(XML_NS,'space')) continue;
+    const v=t.textContent||'';
+    if(v!==''&&!/^\s|\s$|\s\s|[\t\n]/.test(v)){ t.removeAttributeNS(XML_NS,'space'); stats.preserve++; }
+  }
+}
+function fixToggles(doc,q,stats){
+  for(const ln of ['b','i','strike','caps']){
+    for(const el of doc.getElementsByTagNameNS(W_NS,ln)){
+      const v=el.getAttributeNS(W_NS,'val');
+      if(v&&/^on$/i.test(v)){ el.setAttributeNS(W_NS,q+'val','1'); stats.toggles++; }
+    }
+  }
+}
+function ensureSectPr(doc,q,stats){
+  const body=doc.getElementsByTagNameNS(W_NS,'body')[0];
+  if(!body) return;
+  if([...body.children].some(c=>c.localName==='sectPr')) return;
+  const sp=doc.createElementNS(W_NS,q+'sectPr');
+  const add=(name,attrs)=>{
+    const e=doc.createElementNS(W_NS,q+name);
+    for(const k of Object.keys(attrs)) e.setAttributeNS(W_NS,q+k,String(attrs[k]));
+    sp.appendChild(e);
+  };
+  add('pgSz',{w:11906,h:16838});
+  add('pgMar',{top:1134,right:850,bottom:1134,left:1701,header:708,footer:708,gutter:0});
+  add('cols',{space:708});
+  add('docGrid',{linePitch:360});
+  body.appendChild(sp);
+  stats.sectPr++;
+}
+
+// --- revision acceptance (tracked changes, comments) -----------------
+const REV_MARKERS=new Set([
+  'rPrChange','pPrChange','tblPrChange','trPrChange','tcPrChange','sectPrChange',
+  'numberingChange','tblGridChange','cellIns','cellDel','cellMerge',
+  'customXmlInsRangeStart','customXmlInsRangeEnd','customXmlDelRangeStart','customXmlDelRangeEnd',
+  'customXmlMoveFromRangeStart','customXmlMoveFromRangeEnd','customXmlMoveToRangeStart','customXmlMoveToRangeEnd',
+  'moveFromRangeStart','moveFromRangeEnd','moveToRangeStart','moveToRangeEnd'
+]);
+const DROP_WITH_CONTENT=new Set(['del','moveFrom']);
+const UNWRAP=new Set(['ins','moveTo']);
+const COMMENT_MARKS=new Set(['commentRangeStart','commentRangeEnd','commentReference']);
+
+function acceptRevisions(doc,stats){
+  const all=[...doc.getElementsByTagName('*')];
+  const root=doc.documentElement;
+  for(const tr of [...doc.getElementsByTagNameNS(W_NS,'tr')]){
+    if(!root.contains(tr)) continue;
+    const trPr=[...tr.children].find(c=>c.localName==='trPr');
+    if(trPr&&[...trPr.children].some(c=>c.localName==='del')){ tr.remove(); stats.deletions++; }
+  }
+  for(const el of all){
+    if(el.namespaceURI!==W_NS) continue;
+    if(!root.contains(el)) continue;
+    const ln=el.localName;
+    if(UNWRAP.has(ln)){
+      stats[ln==='ins'?'insertions':'moves']++;
+      const parent=el.parentNode;
+      while(el.firstChild) parent.insertBefore(el.firstChild,el);
+      parent.removeChild(el);
+    }else if(DROP_WITH_CONTENT.has(ln)){
+      stats[ln==='del'?'deletions':'moves']++;
+      el.remove();
+    }else if(COMMENT_MARKS.has(ln)){
+      stats.comments++;
+      el.remove();
+    }else if(REV_MARKERS.has(ln)){
+      stats.formatChanges++;
+      el.remove();
+    }
+  }
+  for(const r of [...doc.getElementsByTagNameNS(W_NS,'r')]){
+    if(!root.contains(r)) continue;
+    let keeps=false;
+    for(const c of r.childNodes){
+      if(c.nodeType===1&&c.localName!=='rPr'){ keeps=true; break; }
+      if(c.nodeType===3&&c.nodeValue.trim()){ keeps=true; break; }
+    }
+    if(!keeps) r.remove();
+  }
+  for(const rPr of [...doc.getElementsByTagNameNS(W_NS,'rPr')]){
+    if(root.contains(rPr)&&!rPr.firstElementChild&&!(rPr.textContent||'').trim()) rPr.remove();
+  }
+}
+</script>
+<script>
+"use strict";
+// =====================================================================
+// 7e. Document properties
+// =====================================================================
+function tidyText(s){
+  if(!s) return s;
+  let t=s.replace(/[\u00a0\u2007\u202f]/g,' ').replace(/[ \t]{2,}/g,' ').trim();
+  t=t.replace(/\s+([,.;:!?])/g,'$1');
+  t=t.replace(/([,;:])(?=[^\s\d])/g,'$1 ');
+  return t;
+}
+function docStats(){
+  const f=findPart('word/document.xml');
+  const doc=f?parsePart(f):null;
+  let body='', main='', paras=0;
+  if(doc){
+    for(const p of doc.getElementsByTagNameNS(W_NS,'p')){
+      paras++;
+      let line='', m='';
+      for(const t of p.getElementsByTagNameNS(W_NS,'t')){
+        if(paraOf(t)!==p||hasAncestor(t,'Fallback')) continue;
+        line+=t.textContent||'';
+        if(!hasAncestor(t,'txbxContent')) m+=t.textContent||'';
+      }
+      body+=line+'\n';
+      main+=m+'\n';
+    }
+  }
+  const words=(main.match(/\S+/g)||[]).length;
+  const chars=main.replace(/\s/g,'').length;
+  const charsSp=main.replace(/\n/g,'').length;
+  return {words,chars,charsSp,paras,
+    lines:Math.max(paras,Math.round(charsSp/78)),
+    pages:Math.max(1,Math.round(words/380)+1)};
+}
+// The core-properties schema is a closed list; writers that add their own
+// elements (cp:totalTime and friends) produce a package Word refuses to open.
+const CORE_ALLOWED=new Set(['title','subject','creator','keywords','description','lastModifiedBy','revision',
+  'lastPrinted','created','modified','category','contentStatus','language','identifier','version','rights']);
+function sanitizeCore(doc){
+  let n=0;
+  const root=doc.documentElement;
+  for(const el of [...root.children]){
+    if(!CORE_ALLOWED.has(el.localName)){ el.remove(); n++; }
+  }
+  return n;
+}
+function writeCoreProps(o,stats,meta){
+  const core=ensureCoreDoc();
+  stats.coreFields=sanitizeCore(core);
+  setDate(core,'created',toW3C(meta.created));
+  setDate(core,'modified',toW3C(meta.anchor));
+  setVal(core,NS.cp,'revision',String(meta.revision));
+  if(o.normalize){
+    const creator=getVal(core,NS.dc,'creator');
+    if(!creator||GEN_APP_RE.test(creator)){ setVal(core,NS.dc,'creator',o.author); $('#f_creator').value=o.author; }
+    const lmb=getVal(core,NS.cp,'lastModifiedBy');
+    if(!lmb||GEN_APP_RE.test(lmb)){ setVal(core,NS.cp,'lastModifiedBy',o.author); $('#f_lastModBy').value=o.author; }
+    const descr=getVal(core,NS.dc,'description');
+    if(/^\s*generated by\b/i.test(descr)||GEN_APP_RE.test(descr)){ setVal(core,NS.dc,'description','',true); $('#f_description').value=''; }
+  }
+  writePart('docProps/core.xml',core);
+  stats.revision=meta.revision;
+}
+
+// Word's app.xml is a fixed scaffold: a handful of numbers it recalculates on
+// every save plus the flags Office reads back. Anything else is left alone.
+function ensureAppScaffold(doc){
+  const have=tag=>getEl(doc,NS.ep,tag);
+  const after=(tag,afterTag,val)=>{
+    if(have(tag)) return;
+    const e=makeEl(doc,NS.ep,tag,'');
+    if(val!=null) e.textContent=String(val);
+    const anchor=have(afterTag);
+    if(anchor&&anchor.nextSibling) doc.documentElement.insertBefore(e,anchor.nextSibling);
+    else doc.documentElement.appendChild(e);
+  };
+  after('DocSecurity','Application','0');
+  after('ScaleCrop','DocSecurity','false');
+  after('Company','Template',null);
+  after('LinksUpToDate','Company','false');
+  after('SharedDoc','LinksUpToDate','false');
+  after('HyperlinksChanged','SharedDoc','false');
+  after('AppVersion','HyperlinksChanged',WORD_APPVER);
+  if(!have('Template')){ const e=makeEl(doc,NS.ep,'Template',''); e.textContent='Normal.dotm'; doc.documentElement.insertBefore(e,doc.documentElement.firstChild); }
+  if(have('HeadingPairs')&&have('TitlesOfParts')) return;
+  if(!have('HeadingPairs')){
+    const hp=makeEl(doc,NS.ep,'HeadingPairs','');
+    const vec=makeEl(doc,NS.vt,'vector','vt');
+    vec.setAttribute('size','2'); vec.setAttribute('baseType','variant');
+    const v1=makeEl(doc,NS.vt,'variant','vt');
+    const s1=makeEl(doc,NS.vt,'lpstr','vt'); s1.textContent='Заголовки'; v1.appendChild(s1);
+    const v2=makeEl(doc,NS.vt,'variant','vt');
+    const i2=makeEl(doc,NS.vt,'i4','vt'); i2.textContent='1'; v2.appendChild(i2);
+    vec.appendChild(v1); vec.appendChild(v2); hp.appendChild(vec);
+    doc.documentElement.appendChild(hp);
+  }
+  if(!have('TitlesOfParts')){
+    const tp=makeEl(doc,NS.ep,'TitlesOfParts','');
+    const vec=makeEl(doc,NS.vt,'vector','vt');
+    vec.setAttribute('size','1'); vec.setAttribute('baseType','lpstr');
+    vec.appendChild(makeEl(doc,NS.vt,'lpstr','vt'));
+    tp.appendChild(vec);
+    doc.documentElement.appendChild(tp);
+  }
+}
+
+// The stats Word recalculates on save; a stale count is what a generator or a
+// re-saved template leaves behind.
+function applyAppValues(app,s){
+  setVal(app,NS.ep,'Application',WORD_APP);
+  setVal(app,NS.ep,'AppVersion',WORD_APPVER);
+  setVal(app,NS.ep,'Words',String(s.words));
+  setVal(app,NS.ep,'Characters',String(s.chars));
+  setVal(app,NS.ep,'CharactersWithSpaces',String(s.charsSp));
+  setVal(app,NS.ep,'Paragraphs',String(s.paras));
+  setVal(app,NS.ep,'Lines',String(s.lines));
+  setVal(app,NS.ep,'Pages',String(s.pages));
+  setVal(app,NS.ep,'TotalTime',String(s.totalTime));
+}
+
+// --- custom properties -----------------------------------------------
+function collectCustomProps(){
+  const props=[];
+  for(const tr of document.querySelectorAll('#customRows tr')){
+    if(tr.classList.contains('emptyrow')) continue;
+    const name=tr.querySelector('.cpn').value.trim();
+    if(!name) continue;
+    if(!/^[^\x00-\x1f]+$/.test(name)) throw new Error(`Custom property "${name}": control characters are not allowed.`);
+    const type=tr.querySelector('.cpt').value;
+    let val=tr.querySelector('.cpv').value.trim();
+    if(type==='date'){
+      val=localToIso(val);
+      if(!val) throw new Error(`Custom property "${name}": enter a date.`);
+    }
+    if(type==='int'&&!(/^-?\d+$/.test(val)&&+val>=-2147483648&&+val<=2147483647))
+      throw new Error(`Custom property "${name}": enter a whole number.`);
+    if(type==='decimal'&&(val===''||!isFinite(+val))) throw new Error(`Custom property "${name}": enter a number.`);
+    if(props.some(p=>p.name.toLowerCase()===name.toLowerCase())) throw new Error(`Custom property "${name}" is listed twice.`);
+    props.push({name,type,val});
+  }
+  return props;
+}
+// Sequential pids from 2 with occasional gaps: what a real document looks like
+// after a few properties have been added and deleted.
+function makePids(n){
+  let next=2; const pids=[];
+  for(let i=0;i<n;i++){
+    if(i>0&&Math.random()<0.18) next+=1+Math.floor(Math.random()*2);
+    pids.push(next++);
+  }
+  return pids;
+}
+function writeCustomProps(o,stats){
+  const props=collectCustomProps();
+  if(!props.length&&!state.customExisted) return;
+  const doc=ensureCustomDoc();
+  for(const p of [...doc.getElementsByTagNameNS(NS.cust,'property')]) p.remove();
+  const pids=o.pids?makePids(props.length):null;
+  props.forEach((pr,i)=>{
+    const p=doc.createElementNS(NS.cust,'property');
+    p.setAttribute('fmtid','{D5CDD505-2E9C-101B-9397-08002B2CF9AE}');
+    p.setAttribute('pid',String(pids?pids[i]:i+2));
+    p.setAttribute('name',pr.name);
+    const v=makeEl(doc,NS.vt,TYPE_TAG[pr.type],'vt');
+    v.textContent=pr.type==='bool'?(pr.val==='yes'?'true':'false'):pr.val;
+    p.appendChild(v);
+    doc.documentElement.appendChild(p);
+  });
+  writePart('docProps/custom.xml',doc);
+}
+</script>
+<script>
+"use strict";
+// =====================================================================
+// 7f. One body part through every pass
+// =====================================================================
+function launderPart(f,o,stats,sc,rc,ctx){
+  const doc=parsePart(f);
+  if(!doc){ stats.unparsed.push(f.name); return; }
+  const q=qOf(doc);
+  const local={insertions:0,deletions:0,moves:0,comments:0,formatChanges:0};
+  if(o.accept) acceptRevisions(doc,local);
+  for(const k in local) stats[k]+=local[k];
+  if(o.altText) stats.alt+=clearAltText(doc);
+  inlineAltChunks(doc,q,stats);
+  normalizePictures(doc,ctx,stats);
+  if(o.styles) retargetStyles(doc,q,sc,stats);
+  if(o.rsids) assignRsids(doc,q,rc,stats);
+  if(o.spaces||o.minus) textChars(doc,o,stats);
+  chatPass(doc,o,stats);
+  if(o.markup) markupPass(doc,stats);
+  renameBookmarks(doc,q,stats);
+  prunePreserve(doc,stats);
+  fixToggles(doc,q,stats);
+  if(f.name==='word/document.xml') ensureSectPr(doc,q,stats);
+  f.data=enc.encode(serialize(doc));
+  stats.parts++;
+}
+
+function readOptions(){
+  return {
+    accept:$('#optAcceptChanges').checked,
+    rsids:$('#optScatterRsids').checked,
+    recluster:$('#optRecluster').checked,
+    normalize:$('#optNormalizeMeta').checked,
+    pids:$('#optShufflePids').checked,
+    tidy:$('#optTextMicro').checked,
+    altText:$('#optAltText').checked,
+    spaces:$('#optSpaces').checked,
+    minus:$('#optMinus').checked,
+    styles:$('#optStyles').checked,
+    markup:$('#optMarkup').checked,
+    chat:$('#optChat').checked,
+    stats:$('#optStats').checked,
+    author:'user'
+  };
+}
+
+// --- what the diagnostics panel shows ---------------------------------
+function styleTraces(){
+  const out={paras:0,tables:0,looks:0,borders:0};
+  const sp=findPart('word/styles.xml');
+  if(!sp) return out;
+  const doc=parsePart(sp);
+  if(!doc) return out;
+  const genP=new Set(), genT=new Set();
+  for(const st of doc.getElementsByTagNameNS(W_NS,'style')){
+    const id=st.getAttributeNS(W_NS,'styleId')||'';
+    if(!id) continue;
+    const nmEl=st.getElementsByTagNameNS(W_NS,'name')[0];
+    const nm=nmEl?(nmEl.getAttributeNS(W_NS,'val')||nmEl.getAttribute('w:val')||''):'';
+    if(!isGenId(id)&&!isGenId(nm)) continue;
+    const type=st.getAttributeNS(W_NS,'type')||'paragraph';
+    (type==='table'?genT:genP).add(id);
+  }
+  for(const f of bodyParts()){
+    const t=dec.decode(f.data);
+    for(const m of t.matchAll(/<w:pStyle\b[^>]*w:val="([^"]+)"/g)) if(genP.has(m[1])) out.paras++;
+    for(const m of t.matchAll(/<w:tblStyle\b[^>]*w:val="([^"]+)"/g)) if(genT.has(m[1])) out.tables++;
+    out.looks+=(t.match(/<w:tblLook\b[^>]*w:val="0020"/g)||[]).length;
+    out.borders+=(t.match(/<w:(?:top|left|bottom|right|insideH|insideV|start|end)\b[^>]*w:color="000000"/g)||[]).length;
+  }
+  return out;
+}
+
+function removePartAndRefs(name){
+  const before=state.files.length;
+  state.files=state.files.filter(f=>f.name!==name);
+  if(state.files.length===before) return false;
+  const ct=findPart('[Content_Types].xml');
+  if(ct){
+    const doc=parseXml(partText('[Content_Types].xml'));
+    let touched=false;
+    for(const o of ctOverrides(doc)){
+      if(o.getAttribute('PartName')==='/'+name){ o.remove(); touched=true; }
+    }
+    if(touched) writePart('[Content_Types].xml',doc);
+  }
+  for(const f of [...state.files]){
+    if(!/\.rels$/i.test(f.name)) continue;
+    const base=f.name.replace(/_rels\/[^/]*$/,'');
+    const doc=parseXml(partText(f.name));
+    const ns=doc.documentElement.namespaceURI||NS.rel;
+    let list=[...doc.getElementsByTagNameNS(ns,'Relationship')];
+    if(!list.length) list=[...doc.getElementsByTagName('Relationship')];
+    let touched=false;
+    for(const r of list){
+      const t=r.getAttribute('Target')||'';
+      const full=t.startsWith('/')?t.slice(1):base+t;
+      const norm=full.split('/').reduce((acc,seg)=>{ if(seg===''||seg==='.') return acc; if(seg==='..'){acc.pop();return acc;} acc.push(seg); return acc; },[]).join('/');
+      if(norm===name){ r.remove(); touched=true; }
+    }
+    if(touched) writePart(f.name,doc);
+  }
+  return true;
+}
+
+function ensureCoreDoc(){
+  if(state.coreDoc) return state.coreDoc;
+  const doc=parseXml(
+    `${STD_DECL}`+
+    `<cp:coreProperties xmlns:cp="${NS.cp}" xmlns:dc="${NS.dc}" xmlns:dcterms="${NS.dcterms}" xmlns:xsi="${NS.xsi}"></cp:coreProperties>`);
+  state.files.push({name:'docProps/core.xml',data:enc.encode(serialize(doc))});
+  ensureContentType('/docProps/core.xml','application/vnd.openxmlformats-package.core-properties+xml');
+  ensureRelationship('http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties','docProps/core.xml');
+  state.coreDoc=doc;
+  return doc;
+}
+function ensureAppDoc(){
+  if(state.appDoc) return state.appDoc;
+  const doc=parseXml(
+    `${STD_DECL}`+
+    `<Properties xmlns="${NS.ep}" xmlns:vt="${NS.vt}"></Properties>`);
+  state.files.push({name:'docProps/app.xml',data:enc.encode(serialize(doc))});
+  ensureContentType('/docProps/app.xml','application/vnd.openxmlformats-officedocument.extended-properties+xml');
+  ensureRelationship('http://schemas.openxmlformats.org/officeDocument/2006/relationships/extended-properties','docProps/app.xml');
+  state.appDoc=doc;
+  return doc;
+}
+function ensureCustomDoc(){
+  if(state.customDoc) return state.customDoc;
+  const doc=parseXml(
+    `${STD_DECL}`+
+    `<Properties xmlns="${NS.cust}" xmlns:vt="${NS.vt}"></Properties>`);
+  state.files.push({name:'docProps/custom.xml',data:enc.encode(serialize(doc))});
+  ensureContentType('/docProps/custom.xml','application/vnd.openxmlformats-officedocument.custom-properties+xml');
+  ensureRelationship('http://schemas.openxmlformats.org/officeDocument/2006/relationships/custom-properties','docProps/custom.xml');
+  state.customDoc=doc;
+  state.customExisted=true;
+  return doc;
+}
+</script>
+<script>
+"use strict";
+// =====================================================================
+// 7g. The scrub itself
+// =====================================================================
+async function scrub(){
+  if(!state.files.length||state.busy) return;
+  setBusy(true,'Laundering package…');
+  await tick();
+  try{
+    const o=readOptions();
+    // python-docx's default template carries this fixed date; a file that still
+    // shows it was never saved by its author
+    const TEMPLATE_DATE='2013-12-23T23:15:00Z';
+    let anchor=(()=>{
+      const d=localToDate($('#histAnchor').value)||localToDate($('#dt_modified').value)||new Date();
+      d.setMilliseconds(0);
+      return d;
+    })();
+    if(toW3C(anchor)===TEMPLATE_DATE){ anchor=new Date(); anchor.setMilliseconds(0); }
+    const spanDays=clamp(+(+$('#histSpan').value)||90,1,730);
+    const stats={insertions:0,deletions:0,moves:0,comments:0,formatChanges:0,parts:0,removed:[],added:[],
+      rsidParas:0,rsidPool:0,spaces:0,minus:0,markup:0,chat:0,invisible:0,pictures:0,bookmarks:0,alt:0,altChunks:0,
+      styleParas:0,styleTables:0,styleRuns:0,stylesRenamed:0,styleIds:0,tblLooks:0,borders:0,preserve:0,toggles:0,
+      sectPr:0,decls:0,ctRemoved:0,relsRemoved:0,coreFields:0,links:0,unparsed:[]};
+
+    // --- container and part set --------------------------------------
+    removeDirectoryEntries();
+    const drop=state.files.map(f=>f.name).filter(n=>
+      /^word\/(?:comments|people)[^/]*\.xml$/i.test(n)||/^word\/_rels\/(?:comments|people)[^/]*\.rels$/i.test(n));
+    for(const n of drop) if(removePartAndRefs(n)) stats.removed.push(n);
+    ensureStandardParts(stats);
+
+    const sc=o.styles?styleCtx():{safeP:'Normal',safeT:null,defs:new Map(),changes:new Map()};
+    const rc=o.rsids?rsidCtx(o):null;
+    const ctx={picSeq:0};
+
+    // --- body parts ---------------------------------------------------
+    for(const f of bodyParts()) launderPart(f,o,stats,sc,rc,ctx);
+
+    // --- styles and settings ------------------------------------------
+    if(o.styles) cleanStylesPart(sc,stats);
+    const sf=findPart('word/settings.xml');
+    if(sf){
+      const doc=parsePart(sf);
+      if(doc){
+        if(o.accept) for(const el of [...doc.getElementsByTagNameNS(W_NS,'trackRevisions')]) el.remove();
+        if(rc) rebuildRsidTable(doc,rc.pool);
+        sf.data=enc.encode(serialize(doc));
+        stats.parts++;
+      }
+    }
+
+    // --- statistics, dates, editing time ------------------------------
+    const s=docStats();
+    let total=0;
+    if(state.appDoc){
+      const t=parseInt(getVal(state.appDoc,NS.ep,'TotalTime'),10);
+      if(Number.isFinite(t)&&t>0) total=t;
+    }
+    // editing time has to survive the checker on its own: at least two minutes
+    // of work per 1,000 words, and never a zero on a real text
+    total=Math.max(total,Math.ceil(s.words/1000*12),s.words>60?2:1);
+    let created=localToDate($('#dt_created').value);
+    if(created&&toW3C(created)===TEMPLATE_DATE) created=null;
+    if(!created){
+      created=new Date(anchor.getTime()-Math.round(spanDays*(0.35+Math.random()*0.6))*864e5);
+    }
+    if(created>=anchor) created=new Date(anchor.getTime()-rndInt(1,4)*864e5);
+    // editing time cannot exceed the wall clock between Created and Modified
+    const needMs=total*1.6*60e3;
+    if(anchor.getTime()-created.getTime()<needMs) created=new Date(anchor.getTime()-needMs);
+    const room=Math.max(1,Math.floor((anchor.getTime()-created.getTime())/60e3));
+    s.totalTime=Math.min(Math.max(total,1),room);
+
+    // revision is the save counter Word increments; a small number keeps it
+    // consistent with a body that carries no tracked changes any more
+    const revision=rndInt(3,5);
+
+    // --- properties ----------------------------------------------------
+    if(o.normalize){
+      const app=ensureAppDoc();
+      ensureAppScaffold(app);
+      if(o.stats){
+        applyAppValues(app,s);
+        $('#f_pages').value=String(s.pages);
+        $('#f_words').value=String(s.words);
+        $('#f_chars').value=String(s.chars);
+        $('#f_charsSp').value=String(s.charsSp);
+        $('#f_lines').value=String(s.lines);
+        $('#f_paras').value=String(s.paras);
+      }
+      setVal(app,NS.ep,'Application',WORD_APP);
+      setVal(app,NS.ep,'AppVersion',WORD_APPVER);
+      setVal(app,NS.ep,'TotalTime',String(s.totalTime));
+      writePart('docProps/app.xml',app);
+      $('#f_application').value=WORD_APP;
+      $('#f_appVersion').value=WORD_APPVER;
+      $('#f_totalTime').value=String(s.totalTime);
+      writeCoreProps(o,stats,{created,anchor,revision});
+      $('#dt_created').value=toLocalInput(created);
+      $('#dt_modified').value=toLocalInput(anchor);
+      $('#histAnchor').value=toLocalInput(anchor);
+      $('#f_revision').value=String(revision);
+    }
+    writeCustomProps(o,stats);
+
+    if(o.tidy){
+      const fields=[['f_title','dc','title'],['f_subject','dc','subject'],['f_keywords','cp','keywords'],
+        ['f_description','dc','description'],['f_category','cp','category'],['f_contentStatus','cp','contentStatus']];
+      for(const [id] of fields){
+        const el=$('#'+id);
+        const v=tidyText(el.value);
+        if(v!==el.value) el.value=v;
+      }
+    }
+
+    // --- package hygiene ----------------------------------------------
+    cleanRelTargets(stats);
+    pruneContentTypes(stats);
+    pruneDanglingRels(stats);
+    reorderParts();
+    normalizeDeclarations(stats);
+    // the archive the diagnostics panel describes is the one about to be written
+    state.files.forEach(f=>{ f.rawDate=WORD_RAW_DATE; f.rawTime=WORD_RAW_TIME; });
+
+    for(const id of ['dt_created','dt_modified','dt_printed']){
+      const el=$('#'+id);
+      el.dataset.orig=el.value;
+      el.classList.remove('changed');
+    }
+
+    if(rc){
+      stats.rsidPool=rc.poolSize;
+      stats.sessions=rc.slots;
+    }
+    renderReport(stats,{created,anchor,revision,s});
+    renderDiagnostics();
+    setStatus('Traces scrubbed — the package now looks like a Word save. Press Save.');
+    toast('Package scrubbed');
+  }catch(e){
+    toast(e.message||String(e),true);
+  }finally{
+    setBusy(false);
+  }
+}
+function renderReport(s,meta){
+  const rows=[
+    ['tracked changes accepted',s.insertions+s.deletions+s.moves],
+    ['comments removed',s.comments],
+    ['format-change records',s.formatChanges],
+    ['paragraphs stamped with a session id',s.rsidParas],
+    ['sessions visible in text',s.sessions],
+    ['sessions listed in settings',s.rsidPool],
+    ['pictures renamed',s.pictures],
+    ['picture descriptions removed',s.alt],
+    ['bookmarks renamed',s.bookmarks],
+    ['special spaces replaced',s.spaces],
+    ['math minus replaced',s.minus],
+    ['markup lines unwrapped',s.markup],
+    ['chat leftovers stripped',s.chat],
+    ['embedded HTML chunks unwrapped',s.altChunks],
+    ['invisible characters removed',s.invisible],
+    ['paragraph styles unified',s.styleParas],
+    ['tables rebuilt',s.styleTables],
+    ['style names neutralised',s.stylesRenamed],
+    ['style ids renamed',s.styleIds],
+    ['tblLook markers fixed',s.tblLooks],
+    ['border colours fixed',s.borders],
+    ['needless xml:space removed',s.preserve],
+    ['formatting toggles fixed',s.toggles],
+    ['section properties added',s.sectPr],
+    ['parts added',s.added.length],
+    ['parts rewritten',s.parts],
+    ['XML declarations unified',s.decls],
+    ['stale parts unlinked',s.ctRemoved+s.relsRemoved],
+    ['tracking parameters dropped from links',s.links],
+    ['unknown property fields removed',s.coreFields],
+    ['revision',meta.revision],
+    ['words',meta.s.words],
+    ['editing time (min)',meta.s.totalTime]
+  ].filter(([,v])=>v);
+  const box=$('#report');
+  box.innerHTML=`<h3>Result</h3><ul>${
+    rows.map(([k,v])=>`<li><span>${esc(k)}</span><b>${v}</b></li>`).join('')
+  }${
+    s.removed.length?`<li><span>parts dropped</span><b>${s.removed.length}</b></li>`:''
+  }<li><span>created</span><b>${esc(toLocalInput(meta.created).replace('T',' '))}</b></li>`+
+  `<li><span>modified</span><b>${esc(toLocalInput(meta.anchor).replace('T',' '))}</b></li>`+
+  `</ul>`+
+  (s.removed.length?`<div class="note">Removed: ${s.removed.map(esc).join(', ')}</div>`:'')+
+  (s.added.length?`<div class="note">Added: ${s.added.map(esc).join(', ')}</div>`:'')+
+  (s.unparsed.length?`<div class="note">Could not parse: ${s.unparsed.map(esc).join(', ')}</div>`:'');
+  box.classList.remove('hidden');
+}
+</script>
+<script>
+"use strict";
+// =====================================================================
+// 8. Save
+// =====================================================================
+function collectCustomProps(){
+  const props=[];
+  for(const tr of document.querySelectorAll('#customRows tr')){
+    if(tr.classList.contains('emptyrow')) continue;
+    const name=tr.querySelector('.cpn').value.trim();
+    if(!name) continue;
+    if(!/^[^\x00-\x1f]+$/.test(name)) throw new Error(`Custom property "${name}": control characters are not allowed.`);
+    const type=tr.querySelector('.cpt').value;
+    let val=tr.querySelector('.cpv').value.trim();
+    if(type==='date'){
+      val=localToIso(val);
+      if(!val) throw new Error(`Custom property "${name}": enter a date.`);
+    }
+    if(type==='int'&&!(/^-?\d+$/.test(val)&&+val>=-2147483648&&+val<=2147483647))
+      throw new Error(`Custom property "${name}": enter a whole number.`);
+    if(type==='decimal'&&(val===''||!isFinite(+val))) throw new Error(`Custom property "${name}": enter a number.`);
+    if(props.some(p=>p.name.toLowerCase()===name.toLowerCase())) throw new Error(`Custom property "${name}" is listed twice.`);
+    props.push({name,type,val});
+  }
+  return props;
+}
+// Sequential pids from 2 with occasional gaps: what a real document looks like
+// after a few properties have been added and deleted. A random permutation would
+// be a stronger tamper signal than the untouched original.
+function makePids(n){
+  let next=2; const pids=[];
+  for(let i=0;i<n;i++){
+    if(i>0&&Math.random()<0.18) next+=1+Math.floor(Math.random()*2);
+    pids.push(next++);
+  }
+  return pids;
+}
+
+async function saveFile(){
+  if(state.busy||!state.files.length) return;
+  setBusy(true,'Building package…');
+  await tick();
+  try{
+    const props=collectCustomProps();
+
+    const createdIso=localToIso($('#dt_created').value);
+    const modifiedIso=localToIso($('#dt_modified').value);
+    if($('#dt_created').value&&!createdIso) throw new Error('Created date is invalid.');
+    if($('#dt_modified').value&&!modifiedIso) throw new Error('Modified date is invalid.');
+    if(createdIso&&modifiedIso&&createdIso>modifiedIso) throw new Error('Created is later than Modified — fix the dates first.');
+    if($('#dt_printed').value&&!localToIso($('#dt_printed').value)) throw new Error('Last printed date is invalid.');
+    if($('#f_revision').value.trim()&&!/^\d+$/.test($('#f_revision').value.trim()))
+      throw new Error('Revision must be a whole number.');
+    for(const [id,,,label] of APP_FIELDS)
+      if(APP_NUMERIC.has(id)&&$('#f_'+id).value!==''&&!/^\d+$/.test($('#f_'+id).value))
+        throw new Error(label+' must be a whole number.');
+
+    const core=ensureCoreDoc();
+    for(const [id,pfx,tag] of CORE_FIELDS) setVal(core,NS[pfx],tag,$('#f_'+id).value);
+    setDate(core,'created',createdIso||toW3C(new Date()));
+    setDate(core,'modified',modifiedIso||toW3C(new Date()));
+    setVal(core,NS.cp,'lastPrinted',localToIso($('#dt_printed').value),true);
+    writePart('docProps/core.xml',core);
+
+    if(state.appDoc||APP_FIELDS.some(([id])=>$('#f_'+id).value.trim()!=='')){
+      const app=ensureAppDoc();
+      ensureAppScaffold(app);
+      for(const [id,,tag] of APP_FIELDS) setVal(app,NS.ep,tag,$('#f_'+id).value.trim(),APP_NUMERIC.has(id));
+      writePart('docProps/app.xml',app);
+    }
+
+    writeCustomProps(readOptions(),{});
+
+    const out=await zip(state.files);
+    const extM=/(docx|docm|dotx|dotm)$/i.exec(state.fileName||'');
+    const ext=extM?extM[1].toLowerCase():'docx';
+    const MIME={
+      docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      docm:'application/vnd.ms-word.document.macroEnabled.12',
+      dotx:'application/vnd.openxmlformats-officedocument.wordprocessingml.template',
+      dotm:'application/vnd.ms-word.template.macroEnabled.12'
+    };
+    const blob=new Blob([out],{type:MIME[ext]});
+    const a=document.createElement('a');
+    const base=(state.fileName||'document').replace(/\.(docx|docm|dotx|dotm)$/i,'');
+    a.href=URL.createObjectURL(blob);
+    a.download=base+'-meta.'+ext;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href),6000);
+    setStatus(`Saved ${(out.length/1024).toFixed(1)} KB → ${a.download}`);
+    toast('DOCX saved');
+  }catch(e){
+    toast(e.message||String(e),true);
+  }finally{
+    setBusy(false);
+  }
+}
+</script>
+<script>
+"use strict";
+// =====================================================================
+// 9. Wiring
+// =====================================================================
+document.addEventListener('input',e=>{
+  const el=e.target;
+  if(el.matches('input[data-orig]')) el.classList.toggle('changed',el.value!==el.dataset.orig);
+});
+
+document.querySelectorAll('[data-now]').forEach(b=>{
+  b.onclick=()=>{
+    const el=$('#'+b.dataset.now);
+    el.value=toLocalInput(new Date());
+    el.dispatchEvent(new Event('input',{bubbles:true}));
+  };
+});
+
+$('#saveBtn').onclick=saveFile;
+$('#scrubBtn').onclick=scrub;
+$('#dt_modified').addEventListener('input',e=>{
+  const a=$('#histAnchor');
+  if(!a.dataset.dirty) a.value=e.target.value;
+});
+$('#histAnchor').addEventListener('input',e=>{ e.target.dataset.dirty='1'; });
+$('#resetBtn').onclick=()=>{ if(state.origBuf) loadFile(new File([state.origBuf],state.fileName)); };
+
+document.addEventListener('keydown',e=>{
+  if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&e.key.toLowerCase()==='s'){
+    if(!$('#bar').classList.contains('hidden')){ e.preventDefault(); saveFile(); }
+  }
+});
+
+const drop=$('#drop'), picker=$('#picker');
+drop.onclick=()=>picker.click();
+drop.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); picker.click(); } });
+picker.onchange=()=>{ const f=picker.files[0]; if(f) loadFile(f); picker.value=''; };
+['dragover','dragenter'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add('over');}));
+['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove('over');}));
+drop.addEventListener('drop',e=>{
+  const f=[...e.dataTransfer.files].find(f=>/\.(docx|docm|dotx|dotm)$/i.test(f.name))||e.dataTransfer.files[0];
+  if(f) loadFile(f); else toast('Drop a .docx file',true);
+});
+window.addEventListener('dragover',e=>e.preventDefault());
+window.addEventListener('drop',e=>e.preventDefault());
+</script>
+</body>
+</html>
