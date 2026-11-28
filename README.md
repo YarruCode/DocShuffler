@@ -1,6 +1,6 @@
 <p align="center">
-  <a href="README.md"><img alt="English" src="https://img.shields.io/badge/English-active-4F8EF7?style=for-the-badge&labelColor=1F6FEB"></a>
-  <a href="README.ru.md"><img alt="Русский" src="https://img.shields.io/badge/%D0%A0%D1%83%D1%81%D1%81%D0%BA%D0%B8%D0%B9-inactive-6E7681?style=for-the-badge"></a>
+  <a href="README.md"><img alt="English" src="https://img.shields.io/badge/English-4F8EF7?style=for-the-badge"></a>
+  <a href="README.ru.md"><img alt="Русский" src="https://img.shields.io/badge/%D0%A0%D1%83%D1%81%D1%81%D0%BA%D0%B8%D0%B9-9CA3AF?style=for-the-badge"></a>
 </p>
 <!-- Plain text: English (this page) · Русский: README.ru.md -->
 
@@ -12,10 +12,11 @@ work happens in the tab. Files are never uploaded, the pages make no network
 requests, and nothing is bundled from outside. The only dependencies are the
 browser's own ZIP and XML APIs.
 
-**Live links** (GitHub Pages):
-- Launcher: https://yarrucode.github.io/DocShuffler/
-- Editor: https://yarrucode.github.io/DocShuffler/docx-shuffler.html
-- Checker: https://yarrucode.github.io/DocShuffler/docx-detector.html
+**Live:** https://yarrucode.github.io/DocShuffler/
+
+<p align="center">
+  <a href="https://yarrucode.github.io/DocShuffler/"><img alt="Open DocShuffler" src="https://img.shields.io/badge/Open%20DocShuffler-4F8EF7?style=for-the-badge"></a>
+</p>
 
 ## Tools
 
@@ -36,6 +37,10 @@ browser's own ZIP and XML APIs.
   `[Content_Types].xml` first.
 - Reports what each pass changed, and lists the metadata fields you edited by hand as
   before → after. The same report copies to the clipboard as text.
+- Batch mode: drop or pick several `.docx` at once and the automatic passes (history,
+  text, styles) run on every file. A table gives the result for each file, and the
+  cleaned documents arrive in one `docshuffler-batch.zip`. Each document keeps its own
+  properties, so per-field hand edits apply to single-file mode only; the page says so.
 
 ### DOCX Provenance Checker
 
@@ -48,6 +53,9 @@ issue a verdict.
   behind it. Heuristic findings are marked as such.
 - Copies the report and downloads it as `.txt`.
 - Re-renders in place when you switch language.
+- Batch mode checks a whole set in one pass: a summary table with the severity counts
+  for each file, findings you can expand per file, a `.csv` summary (UTF-8 with BOM,
+  `;` separator, opens in Excel) and a combined `.txt` report.
 
 ### Launcher
 
@@ -100,7 +108,7 @@ reload, repeat. The release build puts the same scripts back in order inside one
 ## Build
 
 ```sh
-npm run build     # src/ -> dist/ (Node >= 20, no dependencies)
+npm run build     # src/ -> dist/ (Node 22 or newer, no dependencies)
 npm run watch     # rebuild on every change under src/
 npm run check     # exit 1 if dist/ does not match src/
 ```
@@ -151,11 +159,11 @@ the repository link in the footer, and it loads nothing until you click it.
   anything being wrong; read those findings as questions, not answers.
 - Encrypted and password-protected documents are refused, not decrypted.
 - Files above 120 MB and ZIP64 archives are refused.
-- One document at a time. There is no batch mode.
+- One document at a time in the single-file tools. Batch mode processes a set one file
+  after another, not in parallel.
 - The checker reports signals, not proof. A clean report means the checks found nothing,
   not that the file is authentic.
 
 ## License
 
-This repository has no licence file. All rights are reserved by the author until one is
-added.
+MIT, copyright © 2026 YarruCode. The full text is in [`LICENSE`](LICENSE).
