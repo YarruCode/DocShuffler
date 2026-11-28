@@ -1,0 +1,150 @@
+<div id="sh-drop" role="button" tabindex="0">
+  <div class="big" data-i18n="sh.drop.big">Drop a .docx file here</div>
+  <div class="small" data-i18n="sh.drop.small">or click to browse — the file never leaves your machine</div>
+  <input type="file" id="sh-picker" multiple accept=".docx,.docm,.dotx,.dotm,application/vnd.openxmlformats-officedocument.wordprocessingml.document" class="hidden">
+</div>
+
+<div id="sh-batch" class="hidden">
+  <div class="card">
+    <h2 data-i18n="sh.batch.h">Batch processing</h2>
+    <div id="sh-batchProgress" aria-live="polite"></div>
+    <table>
+      <thead>
+        <tr>
+          <th scope="col" rowspan="2" style="width:26%" data-i18n="sh.batch.file">File</th>
+          <th scope="col" rowspan="2" style="width:12%" data-i18n="sh.batch.result">Result</th>
+          <th scope="col" rowspan="2" style="width:7%" data-i18n="sh.batch.parts">Parts</th>
+          <th scope="col" rowspan="2" style="width:9%" data-i18n="sh.batch.size">Size</th>
+          <th scope="colgroup" colspan="3" data-i18n="sh.batch.col.before">Before</th>
+          <th scope="colgroup" colspan="3" data-i18n="sh.batch.col.after">After</th>
+          <th scope="col" rowspan="2" style="width:6%" data-i18n="sh.batch.details">Details</th>
+        </tr>
+        <tr>
+          <th scope="col" data-i18n="sh.batch.col.bad">Strong</th>
+          <th scope="col" data-i18n="sh.batch.col.warn">Weaker</th>
+          <th scope="col" data-i18n="sh.batch.col.info">Info</th>
+          <th scope="col" data-i18n="sh.batch.col.bad">Strong</th>
+          <th scope="col" data-i18n="sh.batch.col.warn">Weaker</th>
+          <th scope="col" data-i18n="sh.batch.col.info">Info</th>
+        </tr>
+      </thead>
+      <tbody id="sh-batchRows"></tbody>
+    </table>
+    <div class="note" data-i18n="sh.batch.variation">The other files keep the same profile: author, company, category and date style; title and description stay their own, dates shift by a day or two, the revision by one.</div>
+    <div class="note" data-i18n="sh.batch.note">The first file sets the profile; every other file is cleaned with it and small variations of its dates and revision.</div>
+    <div id="sh-batchActions" class="hidden">
+      <button class="btn" id="sh-batchDownload" type="button" data-i18n="sh.batch.download">Download archive</button>
+      <button class="btn ghost" id="sh-batchReset" type="button" data-i18n="sh.batch.again">Process another set</button>
+    </div>
+  </div>
+</div>
+
+<div id="sh-queue" class="card hidden">
+  <div id="sh-queueText"></div>
+  <div id="sh-queueActions">
+    <button class="btn" id="sh-queueRun" type="button"></button>
+    <button class="btn ghost" id="sh-queueDrop" type="button"></button>
+  </div>
+</div>
+
+<div id="sh-fileBar" class="card hidden" style="padding:14px 20px">
+  <div id="sh-fileInfo"></div>
+  <div id="sh-diag"></div>
+</div>
+
+<div id="sh-analysis" class="card hidden">
+  <details open>
+    <summary><span data-i18n="sh.analysis.h">Provenance signals</span></summary>
+    <div class="disclaimer">
+      <b data-i18n="dt.disclaimer.lead">Read this before acting on anything below.</b> <span data-i18n="dt.disclaimer.body">Every row here is a measurable property
+      of the file, not a diagnosis. Genuine files sometimes trip one heuristic; laundered files
+      sometimes trip none. Use this to decide whether a conversation with the student is
+      warranted — never as a standalone basis for an accusation or a grade decision.</span>
+    </div>
+    <div id="sh-analysisBody"></div>
+  </details>
+</div>
+
+<div id="sh-editor" class="hidden">
+  <div class="card">
+    <h2><span class="n">1</span> <span data-i18n="sh.core.h">Core properties</span> <span class="tag">docProps/core.xml</span></h2>
+    <div class="grid" id="sh-coreGrid"></div>
+    <div class="grid" style="margin-top:14px">
+      <div class="fld"><label for="sh-dt_created" data-i18n="sh.core.created">Created</label>
+        <div class="dtwrap"><input type="datetime-local" step="1" id="sh-dt_created"><button class="btn ghost sm" type="button" data-now="dt_created" data-i18n="sh.common.now">Now</button></div></div>
+      <div class="fld"><label for="sh-dt_modified" data-i18n="sh.core.modified">Modified</label>
+        <div class="dtwrap"><input type="datetime-local" step="1" id="sh-dt_modified"><button class="btn ghost sm" type="button" data-now="dt_modified" data-i18n="sh.common.now">Now</button></div></div>
+      <div class="fld"><label for="sh-dt_printed" data-i18n="sh.core.printed">Last printed — empty for none</label>
+        <div class="dtwrap"><input type="datetime-local" step="1" id="sh-dt_printed"><button class="btn ghost sm" type="button" data-now="dt_printed" data-i18n="sh.common.now">Now</button></div></div>
+    </div>
+    <div class="note" data-i18n="sh.core.note">Shown in your local time; stored as UTC with a trailing Z, which is what Word writes.</div>
+  </div>
+
+  <div class="card">
+    <h2><span class="n">2</span> <span data-i18n="sh.app.h">Extended properties</span> <span class="tag">docProps/app.xml</span></h2>
+    <div class="grid" id="sh-appGrid"></div>
+    <div class="note" data-i18n="sh.app.note">Application statistics (pages, words, characters) are the ones Word wrote at its last save; they are not recomputed.</div>
+  </div>
+
+  <div class="card">
+    <h2><span class="n">3</span> <span data-i18n="sh.custom.h">Custom properties</span> <span class="tag">docProps/custom.xml</span></h2>
+    <table>
+      <thead><tr><th scope="col" style="width:27%" data-i18n="sh.custom.name">Name</th><th scope="col" style="width:17%" data-i18n="sh.custom.type">Type</th><th scope="col" style="width:44%" data-i18n="sh.custom.value">Value</th><th scope="col" style="width:12%"></th></tr></thead>
+      <tbody id="sh-customRows"></tbody>
+    </table>
+    <div style="margin-top:12px"><button class="btn ghost sm" id="sh-addProp" type="button" data-i18n="sh.custom.add">+ Add property</button></div>
+    <div class="note" data-i18n="sh.custom.note">If the package has no custom-properties part yet, it is created with its content-type and relationship entries.</div>
+  </div>
+
+  <div class="card">
+    <h2><span class="n">4</span> <span data-i18n="sh.hist.h">Edit history</span> <span class="tag" data-i18n="sh.hist.tag">tracked changes · rsid · alt text · LaTeX</span></h2>
+    <div class="grid">
+      <div class="fld"><label for="sh-histAnchor" data-i18n="sh.hist.anchor">Anchor — final save time</label>
+        <div class="dtwrap"><input type="datetime-local" step="1" id="sh-histAnchor"><button class="btn ghost sm" type="button" data-now="histAnchor" data-i18n="sh.common.now">Now</button></div></div>
+      <div class="fld"><label for="sh-histSpan" data-i18n="sh.hist.window">History window</label>
+        <select id="sh-histSpan">
+          <option value="14" data-i18n="sh.history.w2">2 weeks</option><option value="30" data-i18n="sh.history.m1">1 month</option>
+          <option value="90" selected data-i18n="sh.history.m3">3 months</option><option value="180" data-i18n="sh.history.m6">6 months</option>
+          <option value="365" data-i18n="sh.history.y1">1 year</option>
+        </select></div>
+    </div>
+    <div class="grp" data-i18n="sh.hist.grpHistory">History</div>
+    <div class="optlist">
+      <label class="opts"><input type="checkbox" id="sh-optAcceptChanges" checked> <span data-i18n="sh.hist.opt.accept">Accept all tracked changes and delete comments</span></label>
+      <label class="opts"><input type="checkbox" id="sh-optScatterRsids" checked> <span data-i18n-html="sh.hist.opt.rsids">Restamp revision IDs (<code>w:rsid*</code>) and rebuild the session table the way Word writes them</span></label>
+      <label class="opts"><input type="checkbox" id="sh-optRecluster"> <span data-i18n="sh.hist.opt.recluster">Spread the sessions over the document in uneven bursts</span></label>
+      <label class="opts"><input type="checkbox" id="sh-optNormalizeMeta" checked> <span data-i18n="sh.hist.opt.normalize">Keep dates, revision, editing time and statistics plausible</span></label>
+      <label class="opts"><input type="checkbox" id="sh-optStats" checked> <span data-i18n="sh.hist.opt.stats">Recalculate words, characters and pages from the text</span></label>
+      <label class="opts"><input type="checkbox" id="sh-optShufflePids" checked> <span data-i18n-html="sh.hist.opt.pids">Realistic custom-property <code>pid</code> gaps</span></label>
+    </div>
+    <div class="grp" data-i18n="sh.hist.grpText">Text &amp; pictures</div>
+    <div class="optlist">
+      <label class="opts"><input type="checkbox" id="sh-optAltText" checked> <span data-i18n="sh.hist.opt.alt">Clear hidden picture descriptions and renumber picture objects</span></label>
+      <label class="opts"><input type="checkbox" id="sh-optSpaces" checked> <span data-i18n="sh.hist.opt.spaces">Replace LaTeX/typographic spaces with plain ones</span></label>
+      <label class="opts"><input type="checkbox" id="sh-optMinus" checked> <span data-i18n="sh.hist.opt.minus">Replace the mathematical minus (−) with a keyboard hyphen</span></label>
+      <label class="opts"><input type="checkbox" id="sh-optMarkup" checked> <span data-i18n="sh.hist.opt.markup">Unwrap pasted Markdown/LaTeX markup into plain text</span></label>
+      <label class="opts"><input type="checkbox" id="sh-optChat" checked> <span data-i18n="sh.hist.opt.chat">Strip chat-assistant leftovers (citation tokens, tracking links, interface labels)</span></label>
+      <label class="opts"><input type="checkbox" id="sh-optTextMicro"> <span data-i18n="sh.hist.opt.text">Tidy metadata text (whitespace, punctuation spacing)</span></label>
+    </div>
+    <div class="grp" data-i18n="sh.hist.grpLayout">Layout &amp; package</div>
+    <div class="optlist">
+      <label class="opts"><input type="checkbox" id="sh-optStyles" checked> <span data-i18n-html="sh.hist.opt.styles">Normalize generator styles — pandoc paragraphs, tags, <code>tblLook</code> and border colours</span></label>
+    </div>
+    <div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap">
+      <button class="btn" id="sh-scrubBtn" type="button" data-i18n="sh.hist.scrub">Scrub history &amp; traces</button>
+    </div>
+    <div id="sh-report" class="hidden"></div>
+    <div id="sh-after" class="hidden"></div>
+    <div class="note" data-i18n-html="sh.hist.note">Runs the inverse of every check the provenance checker makes. History: accepts tracked changes, drops comments and <code>people.xml</code>, restamps every <code>w:rsid*</code> — each paragraph gets the session it was typed in, only a few runs carry one, and the <code>settings.xml</code> table lists several times more sessions than the text still shows, which is how Word leaves it. Text: LaTeX spaces, the mathematical minus, invisible characters, chat citation tokens and pasted Markdown/LaTeX markup become the plain characters a keyboard produces. Package: converter style names (<code>Compact</code>, <code>Source Code</code>, pandoc's <code>Table</code>, <code>…Tok</code>) move onto free variants with their formatting intact, hash bookmarks, picture names and generator names in the properties are replaced, missing Word parts are written, relationships that point nowhere are dropped, and the ZIP is rebuilt with Word's own part order, 1980 entry dates and flag bits. Then press <b>Save</b>.</div>
+  </div>
+</div>
+
+<div id="sh-bar" class="hidden">
+  <div class="left" id="sh-status" aria-live="polite" data-i18n="sh.status.ready">Ready.</div>
+  <div class="right">
+    <button class="btn ghost" id="sh-resetBtn" type="button" data-i18n="sh.bar.reload">Reload file</button>
+    <button class="btn" id="sh-saveBtn" type="button" data-i18n="sh.bar.save">Save &amp; download .docx</button>
+  </div>
+</div>
+<div id="sh-toast" role="status" aria-live="polite"></div>
+<div id="sh-busy" class="hidden"><div class="spin"></div><span id="sh-busyText" data-i18n="sh.busy.working">Working…</span></div>

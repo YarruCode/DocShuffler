@@ -31,7 +31,7 @@ function analyze(){
 }
 
 function renderDiagnostics(){
-  const box=$('#diag');
+  const box=$('#sh-diag');
   const chips=[];
   const push=(cls,html)=>chips.push(`<span class="chip ${cls}">${html}</span>`);
   const T=(k,v)=>I18N.t(k,v), TP=(k,n,v)=>I18N.tp(k,n,v);

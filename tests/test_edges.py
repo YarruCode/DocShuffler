@@ -1,11 +1,11 @@
-"""Regression tests for broken and foreign files on both built pages.
+"""Regression tests for broken and foreign files on the built page.
 
 The fixtures are made here from scratch (zipfile), so the suite never depends
 on the gitignored examples/ folder: a minimal valid .docx plus corrupted,
 encrypted, legacy, RTF, empty and PNG bytes. Each case pins the UI language and
 matches a few stable English words, so a changed message fails loudly.
 
-Usage: python -I -X utf8 test_edges.py <shuffler.html> <detector.html>
+Usage: python -I -X utf8 test_edges.py <page.html>
 """
 import shutil
 import re
@@ -17,8 +17,7 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-SHUFFLER = Path(sys.argv[1]).resolve().as_uri()
-DETECTOR = Path(sys.argv[2]).resolve().as_uri()
+PAGE = Path(sys.argv[1]).resolve().as_uri()
 
 CONTENT_TYPES = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
@@ -101,21 +100,33 @@ def open_page(browser, uri):
     return ctx, page, page_errors
 
 
-def wait_error_toast(page):
+def wait_error_toast(page, prefix):
     page.wait_for_function(
-        """() => {
-          const t = document.querySelector('#toast');
+        """(p) => {
+          const t = document.querySelector('#' + p + '-toast');
           return t.classList.contains('err') && t.textContent.trim().length > 0;
         }""",
+        arg=prefix,
         timeout=20000,
     )
     return page.evaluate(
-        """() => ({
-          msg: document.querySelector('#toast').textContent.trim(),
-          cls: document.querySelector('#toast').className,
-          editorHidden: document.querySelector('#editor')
-            ? document.querySelector('#editor').classList.contains('hidden') : null,
-          fileInfo: document.querySelector('#fileInfo').textContent.trim(),
+        """(p) => ({
+          msg: document.querySelector('#' + p + '-toast').textContent.trim(),
+          cls: document.querySelector('#' + p + '-toast').className,
+          editorHidden: document.querySelector('#' + p + '-editor')
+            ? document.querySelector('#' + p + '-editor').classList.contains('hidden') : null,
+          fileInfo: document.querySelector('#' + p + '-fileInfo').textContent.trim(),
+        })""",
+        prefix,
+    )
+
+
+def read_analysis(page):
+    page.wait_for_selector("#sh-analysis:not(.hidden)", timeout=20000)
+    return page.evaluate(
+        """() => [...document.querySelectorAll('#sh-analysis .finding')].map(el => {
+          const dot = el.querySelector('.dot');
+          return [el.getAttribute('data-id'), dot ? [...dot.classList].find(c => c !== 'dot') : ''];
         })"""
     )
 
@@ -133,10 +144,10 @@ ENGINE_STRINGS = ["DataView", "typed array", "undefined"]
 
 
 def shuffler_error(browser, path):
-    ctx, page, errors = open_page(browser, SHUFFLER)
+    ctx, page, errors = open_page(browser, PAGE)
     try:
-        page.set_input_files("#picker", str(path))
-        return wait_error_toast(page), errors
+        page.set_input_files("#sh-picker", str(path))
+        return wait_error_toast(page, "sh"), errors
     finally:
         ctx.close()
 
@@ -190,14 +201,14 @@ def main():
                 p += [f"pageerror: {e}" for e in errors]
                 ok.append(record("shuffler + image.docx", repr(out["msg"]), p))
 
-                ctx, page, errors = open_page(browser, SHUFFLER)
+                ctx, page, errors = open_page(browser, PAGE)
                 try:
-                    page.set_input_files("#picker", str(tmp / "valid.docx"))
-                    page.wait_for_selector("#editor:not(.hidden)", timeout=20000)
+                    page.set_input_files("#sh-picker", str(tmp / "valid.docx"))
+                    page.wait_for_selector("#sh-editor:not(.hidden)", timeout=20000)
                     info = page.evaluate(
-                        "() => document.querySelector('#fileInfo').textContent.trim()")
+                        "() => document.querySelector('#sh-fileInfo').textContent.trim()")
                     p = []
-                    if not page.is_visible("#editor"):
+                    if not page.is_visible("#sh-editor"):
                         p.append("#editor is not visible")
                     if not info:
                         p.append("#fileInfo is empty")
@@ -206,13 +217,12 @@ def main():
                 finally:
                     ctx.close()
 
-                ctx, page, errors = open_page(browser, DETECTOR)
+                ctx, page, errors = open_page(browser, PAGE)
                 try:
-                    page.set_input_files("#picker", str(tmp / "corrupt.docx"))
-                    page.wait_for_selector("#result:not(.hidden)", timeout=20000)
-                    findings = page.evaluate("() => lastFindings.map(f => [f.id, f.severity])")
+                    page.set_input_files("#sh-picker", str(tmp / "corrupt.docx"))
+                    findings = read_analysis(page)
                     rendered = page.evaluate(
-                        "() => document.querySelector('#groups').textContent.trim().length")
+                        "() => document.querySelector('#sh-analysisBody').textContent.trim().length")
                     p = []
                     if ["crc-mismatch", "bad"] not in findings:
                         p.append(f"crc-mismatch/bad not in findings: {findings[:8]}")
@@ -223,35 +233,33 @@ def main():
                 finally:
                     ctx.close()
 
-                ctx, page, errors = open_page(browser, DETECTOR)
+                ctx, page, errors = open_page(browser, PAGE)
                 try:
-                    page.set_input_files("#picker", str(tmp / "valid.docx"))
-                    page.wait_for_selector("#result:not(.hidden)", timeout=20000)
-                    page.set_input_files("#picker", str(tmp / "rtf.docx"))
+                    page.set_input_files("#sh-picker", str(tmp / "valid.docx"))
+                    read_analysis(page)
+                    page.set_input_files("#sh-picker", str(tmp / "rtf.docx"))
                     page.wait_for_function(
                         """() => {
-                          const t = document.querySelector('#toast');
-                          return document.querySelector('#result').classList.contains('hidden')
+                          const t = document.querySelector('#sh-toast');
+                          return document.querySelector('#sh-analysis').classList.contains('hidden')
                             && t.classList.contains('err');
                         }""",
                         timeout=20000,
                     )
                     state = page.evaluate(
                         """() => ({
-                          hidden: document.querySelector('#result').classList.contains('hidden'),
-                          fileInfo: document.querySelector('#fileInfo').textContent.trim(),
-                          findings: lastFindings,
-                          toast: document.querySelector('#toast').textContent.trim(),
+                          hidden: document.querySelector('#sh-analysis').classList.contains('hidden'),
+                          findings: document.querySelectorAll('#sh-analysis .finding').length,
+                          body: document.querySelector('#sh-analysisBody').textContent.trim(),
+                          toast: document.querySelector('#sh-toast').textContent.trim(),
                         })"""
                     )
-                    rtf_expected = page.evaluate("() => I18N.t('dt.err.rtf')")
+                    rtf_expected = page.evaluate("() => I18N.t('sh.err.rtf')")
                     p = []
                     if not state["hidden"]:
-                        p.append("#result is still visible")
-                    if state["fileInfo"]:
-                        p.append(f"#fileInfo still shows {state['fileInfo']!r}")
-                    if state["findings"] is not None:
-                        p.append(f"lastFindings is not null: {state['findings']}")
+                        p.append("#analysis is still visible")
+                    if state["findings"] or state["body"]:
+                        p.append(f"stale report survived: {state['findings']} findings, {state['body']!r}")
                     if state["toast"] != rtf_expected:
                         p.append(f"toast {state['toast']!r} != catalog {rtf_expected!r}")
                     p += [f"pageerror: {e}" for e in errors]
@@ -259,11 +267,11 @@ def main():
                 finally:
                     ctx.close()
 
-                ctx, page, errors = open_page(browser, DETECTOR)
+                ctx, page, errors = open_page(browser, PAGE)
                 try:
-                    page.set_input_files("#picker", str(tmp / "image.docx"))
-                    out = wait_error_toast(page)
-                    expected = page.evaluate("() => I18N.t('dt.err.zipNoStructure')")
+                    page.set_input_files("#sh-picker", str(tmp / "image.docx"))
+                    out = wait_error_toast(page, "sh")
+                    expected = page.evaluate("() => I18N.t('sh.err.zipNoStructure')")
                     p = []
                     if "err" not in out["cls"]:
                         p.append("toast is not an error")
@@ -276,11 +284,11 @@ def main():
                 finally:
                     ctx.close()
 
-                ctx, page, errors = open_page(browser, DETECTOR)
+                ctx, page, errors = open_page(browser, PAGE)
                 try:
                     page.evaluate("() => I18N.setLang('ru')")
-                    page.set_input_files("#picker", str(tmp / "image.docx"))
-                    out = wait_error_toast(page)
+                    page.set_input_files("#sh-picker", str(tmp / "image.docx"))
+                    out = wait_error_toast(page, "sh")
                     p = []
                     if not re.search("[А-Яа-я]", out["msg"]):
                         p.append(f"toast has no Cyrillic: {out['msg']!r}")
@@ -289,11 +297,10 @@ def main():
                 finally:
                     ctx.close()
 
-                ctx, page, errors = open_page(browser, DETECTOR)
+                ctx, page, errors = open_page(browser, PAGE)
                 try:
-                    page.set_input_files("#picker", str(tmp / "header-mismatch.docx"))
-                    page.wait_for_selector("#result:not(.hidden)", timeout=20000)
-                    findings = page.evaluate("() => lastFindings.map(f => [f.id, f.severity])")
+                    page.set_input_files("#sh-picker", str(tmp / "header-mismatch.docx"))
+                    findings = read_analysis(page)
                     p = []
                     if ["header-mismatch", "warn"] not in findings:
                         p.append(f"header-mismatch/warn not in findings: {findings[:8]}")

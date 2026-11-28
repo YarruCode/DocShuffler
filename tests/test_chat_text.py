@@ -4,7 +4,7 @@ Builds a python-docx file with the strings that used to survive the cleanup
 ("…healthy adults []." from an unpaired [oaicite:0], "com/study)." from a
 sentence cut at the dot of a URL), scrubs it headlessly and checks the text.
 
-Usage: python -I -X utf8 test_chat_text.py <shuffler.html> [--keep]
+Usage: python -I -X utf8 test_chat_text.py <page.html> [--keep]
 """
 import sys
 import tempfile
@@ -13,7 +13,7 @@ from pathlib import Path
 from docx import Document
 from playwright.sync_api import sync_playwright
 
-SHUFFLER = Path(sys.argv[1]).resolve().as_uri()
+PAGE = Path(sys.argv[1]).resolve().as_uri()
 KEEP = "--keep" in sys.argv
 
 CASES = [
@@ -61,13 +61,13 @@ def scrub(src, dst):
         page = ctx.new_page()
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
-        page.goto(SHUFFLER)
-        page.set_input_files("#picker", str(src))
-        page.wait_for_selector("#editor:not(.hidden)", timeout=20000)
-        page.click("#scrubBtn")
-        page.wait_for_selector("#report:not(.hidden)", timeout=60000)
+        page.goto(PAGE)
+        page.set_input_files("#sh-picker", str(src))
+        page.wait_for_selector("#sh-editor:not(.hidden)", timeout=20000)
+        page.click("#sh-scrubBtn")
+        page.wait_for_selector("#sh-report:not(.hidden)", timeout=60000)
         with page.expect_download(timeout=60000) as dl:
-            page.click("#saveBtn")
+            page.click("#sh-saveBtn")
         dl.value.save_as(dst)
         ctx.close()
         browser.close()

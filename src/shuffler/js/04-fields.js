@@ -7,14 +7,14 @@ function buildGrid(containerId,fields,docKey){
   for(const [id,pfx,tag,labelKey] of fields){
     const wrap=document.createElement('div');
     wrap.className='fld';
-    wrap.innerHTML=`<label for="f_${id}" data-i18n="${labelKey}">${esc(I18N.t(labelKey))}</label>`+
-      `<input type="text" id="f_${id}" data-doc="${docKey}" data-ns="${NS[pfx]}" data-tag="${esc(tag)}" spellcheck="false" autocomplete="off">`;
+    wrap.innerHTML=`<label for="sh-f_${id}" data-i18n="${labelKey}">${esc(I18N.t(labelKey))}</label>`+
+      `<input type="text" id="sh-f_${id}" data-doc="${docKey}" data-ns="${NS[pfx]}" data-tag="${esc(tag)}" spellcheck="false" autocomplete="off">`;
     g.appendChild(wrap);
   }
 }
-buildGrid('#coreGrid',CORE_FIELDS,'core');
-buildGrid('#appGrid',APP_FIELDS,'app');
-APP_FIELDS.forEach(([id])=>{ if(APP_NUMERIC.has(id)){ const el=$('#f_'+id); el.type='number'; el.min='0'; el.step='1'; } });
+buildGrid('#sh-coreGrid',CORE_FIELDS,'core');
+buildGrid('#sh-appGrid',APP_FIELDS,'app');
+APP_FIELDS.forEach(([id])=>{ if(APP_NUMERIC.has(id)){ const el=$('#sh-f_'+id); el.type='number'; el.min='0'; el.step='1'; } });
 
 const TYPE_KEY={text:'sh.type.text',int:'sh.type.int',decimal:'sh.type.decimal',date:'sh.type.date',bool:'sh.type.bool'};
 const TYPE_TAG={text:'lpwstr',int:'i4',decimal:'r8',bool:'bool',date:'filetime'};
@@ -26,7 +26,7 @@ function valueInput(type,val){
   return `<input type="text" class="cpv" value="${esc(val||'')}" spellcheck="false">`;
 }
 function addCustomRow(name='',type='text',val=''){
-  const tb=$('#customRows');
+  const tb=$('#sh-customRows');
   const empty=tb.querySelector('.emptyrow');
   if(empty) empty.remove();
   const tr=document.createElement('tr');
@@ -34,15 +34,15 @@ function addCustomRow(name='',type='text',val=''){
     `<td><select class="cpt">${['text','int','decimal','date','bool'].map(t=>`<option value="${t}"${t===type?' selected':''} data-i18n="${TYPE_KEY[t]}">${esc(I18N.t(TYPE_KEY[t]))}</option>`).join('')}</select></td>`+
     `<td class="cpvcell">${valueInput(type,val)}</td>`+
     `<td><button class="del" type="button" title="${esc(I18N.t('sh.custom.remove'))}" data-i18n-title="sh.custom.remove" aria-label="${esc(I18N.t('sh.custom.remove'))}" data-i18n-aria-label="sh.custom.remove">✕</button></td>`;
-  tr.querySelector('.del').onclick=()=>{ tr.remove(); if(!$('#customRows').children.length) showCustomEmpty(); };
+  tr.querySelector('.del').onclick=()=>{ tr.remove(); if(!$('#sh-customRows').children.length) showCustomEmpty(); };
   tr.querySelector('.cpt').onchange=e=>{ tr.querySelector('.cpvcell').innerHTML=valueInput(e.target.value,''); };
   tb.appendChild(tr);
   return tr;
 }
-$('#addProp').onclick=()=>addCustomRow().querySelector('.cpn').focus();
+$('#sh-addProp').onclick=()=>addCustomRow().querySelector('.cpn').focus();
 
 function renderCustomRows(){
-  const tb=$('#customRows');
+  const tb=$('#sh-customRows');
   tb.innerHTML='';
   if(state.customDoc){
     for(const p of [...state.customDoc.getElementsByTagNameNS(NS.cust,'property')]){
@@ -60,7 +60,7 @@ function renderCustomRows(){
   if(!tb.children.length) showCustomEmpty();
 }
 function showCustomEmpty(){
-  const tb=$('#customRows');
+  const tb=$('#sh-customRows');
   if(tb.querySelector('.emptyrow')) return;
   const tr=document.createElement('tr');
   tr.className='emptyrow';

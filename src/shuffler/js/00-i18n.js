@@ -5,7 +5,6 @@
 I18N.register({
   en: {
     "sh.title": "DOCX Metadata Editor",
-    "sh.tag": "local · no upload · no libraries",
     "sh.lead":
       "Edit core, extended and custom properties, timestamps and edit history of a .docx — entirely in this tab.",
     "sh.lang.group": "Language",
@@ -84,9 +83,28 @@ I18N.register({
     "sh.batch.download": "Download archive",
     "sh.batch.again": "Process another set",
     "sh.batch.note":
-      "Batch mode applies the automatic passes to every file. Property fields are taken from each document as it is; per-field edits are ignored.",
+      "The first file sets the profile; every other file is cleaned with it and small variations of its dates and revision.",
+    "sh.batch.variation":
+      "The other files keep the same profile: author, company, category and date style; title and description stay their own, dates shift by a day or two, the revision by one.",
+    "sh.batch.col.bad": "Strong",
+    "sh.batch.col.warn": "Weaker",
+    "sh.batch.col.info": "Info",
+    "sh.batch.col.before": "Before",
+    "sh.batch.col.after": "After",
+    "sh.analysis.h": "Provenance signals",
+    "sh.analysis.none": "No signals found for this file.",
+    "sh.after.h": "After cleaning",
+    "sh.after.delta": "Signals: {before} → {after}",
+    "sh.batch.details": "Details",
+    "sh.batch.noFindings":
+      "Nothing in this battery of checks fired. That is useful context, not a clean bill.",
+    "sh.batch.reportEntry": "File: {name}",
     "sh.batch.nothing": "No file in the set could be cleaned.",
     "sh.batch.zipName": "docshuffler-batch.zip",
+    "sh.queue.text":
+      "This set has {n} files. Configure the first one — the others get the same profile with small variations.",
+    "sh.queue.run": "Process the set ({n})",
+    "sh.queue.drop": "Only this file",
     "sh.toast.batchDone": "Cleaned {done} of {total}",
     "sh.toast.batchFailed": "No file could be cleaned — see the table.",
 
@@ -252,14 +270,11 @@ I18N.register({
     "sh.toast.dropWrong": "Drop a .docx file",
     "sh.toast.copied": "Report copied",
     "sh.toast.copyFailed": "Could not copy the report",
-    "sh.drop.multi":
-      "{n} files dropped — DocShuffler works on one document at a time, so the first .docx was opened.",
     "sh.drop.replace":
       "Discard the unsaved changes to this document and open the new file?",
   },
   ru: {
     "sh.title": "Редактор и очистка метаданных DOCX",
-    "sh.tag": "локально · без отправки · без библиотек",
     "sh.lead":
       "Правка основных, расширенных и пользовательских свойств, меток времени и истории правок в .docx — целиком в этой вкладке.",
     "sh.lang.group": "Язык",
@@ -338,9 +353,28 @@ I18N.register({
     "sh.batch.download": "Скачать архив",
     "sh.batch.again": "Обработать другой набор",
     "sh.batch.note":
-      "Пакетный режим применяет автоматические проходы к каждому файлу. Поля свойств берутся из документа как есть; правки отдельных полей не учитываются.",
+      "Первый файл задаёт профиль; остальные очищаются с ним и небольшими вариациями дат и ревизии.",
+    "sh.batch.variation":
+      "Остальные файлы сохраняют тот же профиль: автор, организация, категория и стиль дат; заголовок и описание остаются своими, даты сдвигаются на день или два, ревизия — на единицу.",
+    "sh.batch.col.bad": "Сильные",
+    "sh.batch.col.warn": "Слабые",
+    "sh.batch.col.info": "Инфо",
+    "sh.batch.col.before": "До",
+    "sh.batch.col.after": "После",
+    "sh.analysis.h": "Сигналы происхождения",
+    "sh.analysis.none": "Для этого файла сигналов не найдено.",
+    "sh.after.h": "После очистки",
+    "sh.after.delta": "Сигналы: {before} → {after}",
+    "sh.batch.details": "Подробности",
+    "sh.batch.noFindings":
+      "Ни одна проверка из этого набора не сработала — отсутствие находок не гарантирует чистоту.",
+    "sh.batch.reportEntry": "Файл: {name}",
     "sh.batch.nothing": "Ни один файл из набора не удалось очистить.",
     "sh.batch.zipName": "docshuffler-batch.zip",
+    "sh.queue.text":
+      "Файлов в наборе: {n}. Настройте первый — остальные получат тот же профиль с небольшими отличиями.",
+    "sh.queue.run": "Обработать набор ({n})",
+    "sh.queue.drop": "Только этот файл",
     "sh.toast.batchDone": "Готово: {done} из {total}",
     "sh.toast.batchFailed": "Ни один файл не удалось очистить — смотрите таблицу.",
 
@@ -512,8 +546,6 @@ I18N.register({
     "sh.toast.dropWrong": "Перетащите файл .docx",
     "sh.toast.copied": "Отчёт скопирован",
     "sh.toast.copyFailed": "Не удалось скопировать отчёт",
-    "sh.drop.multi":
-      "Перетащено файлов: {n} — DocShuffler работает с одним документом за раз, поэтому открыт первый .docx.",
     "sh.drop.replace":
       "Отменить несохранённые изменения в этом документе и открыть новый файл?",
   },

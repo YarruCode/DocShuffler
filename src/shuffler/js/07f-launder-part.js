@@ -27,21 +27,21 @@ function launderPart(f,o,stats,sc,rc,ctx){
 
 function readOptions(){
   return {
-    accept:$('#optAcceptChanges').checked,
-    rsids:$('#optScatterRsids').checked,
-    recluster:$('#optRecluster').checked,
-    normalize:$('#optNormalizeMeta').checked,
-    pids:$('#optShufflePids').checked,
-    tidy:$('#optTextMicro').checked,
-    altText:$('#optAltText').checked,
-    spaces:$('#optSpaces').checked,
-    minus:$('#optMinus').checked,
-    styles:$('#optStyles').checked,
-    markup:$('#optMarkup').checked,
-    chat:$('#optChat').checked,
-    stats:$('#optStats').checked,
+    accept:$('#sh-optAcceptChanges').checked,
+    rsids:$('#sh-optScatterRsids').checked,
+    recluster:$('#sh-optRecluster').checked,
+    normalize:$('#sh-optNormalizeMeta').checked,
+    pids:$('#sh-optShufflePids').checked,
+    tidy:$('#sh-optTextMicro').checked,
+    altText:$('#sh-optAltText').checked,
+    spaces:$('#sh-optSpaces').checked,
+    minus:$('#sh-optMinus').checked,
+    styles:$('#sh-optStyles').checked,
+    markup:$('#sh-optMarkup').checked,
+    chat:$('#sh-optChat').checked,
+    stats:$('#sh-optStats').checked,
     author:(()=>{
-      const c=$('#f_creator').value.trim(), l=$('#f_lastModBy').value.trim();
+      const c=$('#sh-f_creator').value.trim(), l=$('#sh-f_lastModBy').value.trim();
       if(c&&!GEN_APP_RE.test(c)) return c;
       if(l&&!GEN_APP_RE.test(l)) return l;
       return '';

@@ -1,9 +1,9 @@
 #!/usr/bin/env node
-// Release build: each tool in src/<tool>/ is a plain page with a <link> and a
-// list of <script src> tags; this inlines all of them, in order, into one
-// self-contained HTML file under dist/.
+// Release build: src/index.html is one page with <link> tags, include
+// directives and <!-- bundle --> blocks of <script src> tags; this inlines all of
+// them, in order, into one self-contained HTML file under dist/.
 //
-//   node scripts/build.mjs           build both tools
+//   node scripts/build.mjs           build the page
 //   node scripts/build.mjs --watch   rebuild on every change under src/
 //   node scripts/build.mjs --check   fail if dist/ is out of date (no write)
 //
@@ -15,11 +15,7 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const OUT_DIR = join(ROOT, "dist");
-const TOOLS = [
-  { name: "docx-shuffler", dir: "src/shuffler", outName: "docx-shuffler.html" },
-  { name: "docx-detector", dir: "src/detector", outName: "docx-detector.html" },
-  { name: "index", dir: "src", outName: "index.html" },
-];
+const TOOLS = [{ name: "index", dir: "src", outName: "index.html" }];
 const BANNER =
   "<!-- Built by scripts/build.mjs from " +
   "%DIR% — edit the sources there, not this file. -->\n";
@@ -28,24 +24,65 @@ const read = (path) => readFileSync(path, "utf8").replace(/\r\n/g, "\n");
 const block = (text) => text.replace(/[ \t]*\n+$/, "") + "\n";
 // Remote tags are left untouched for the guard below to reject with a clear message.
 const isRemote = (ref) => /^(?:https?:)?\/\//.test(ref);
+const SCRIPT_TAG = /[ \t]*<script src="([^"]+)"><\/script>\n/g;
+
+// <!-- include: relative/path.html --> pulls a markup fragment in as-is; the
+// path is relative to the page's own directory, like every other asset here.
+const INCLUDE_TAG = /^[ \t]*<!-- include: ([^"]+?) -->\n/gm;
+
+function inlineIncludes(html, dir) {
+  return html.replace(INCLUDE_TAG, (_m, ref) => {
+    if (isRemote(ref)) return _m;
+    return block(read(join(dir, ref)));
+  });
+}
+
+// Inline every <script src> in `html` as its own <script> (a plain page).
+function inlineScripts(html, dir, assets) {
+  return html.replace(SCRIPT_TAG, (_m, src) => {
+    if (isRemote(src)) return _m;
+    const file = join(dir, src);
+    assets.push(src);
+    return `<script>\n${block(read(file))}</script>\n`;
+  });
+}
+
+// Copy a bundle block's scripts into one IIFE body, files concatenated in order.
+function bundleBody(html, dir, assets) {
+  return html.replace(SCRIPT_TAG, (_m, src) => {
+    if (isRemote(src)) return _m;
+    assets.push(src);
+    return block(read(join(dir, src)));
+  });
+}
+
+// A page may fence a run of scripts with <!-- bundle: name --> … <!-- /bundle -->;
+// they become one <script> whose IIFE keeps every top-level name private.
+// A directive without its closing marker is left alone rather than failing.
+function inlineBundles(html, dir, assets) {
+  return html.replace(
+    /[ \t]*<!-- bundle: [A-Za-z0-9_-]+ -->\n([\s\S]*?)[ \t]*<!-- \/bundle -->\n/g,
+    (_m, inner) => {
+      const body = bundleBody(inner, dir, assets);
+      return `<script>\n(function(){ "use strict";\n${body}})();\n</script>\n`;
+    }
+  );
+}
 
 function bundle(tool) {
   const dir = join(ROOT, tool.dir);
   const assets = [];
   let html = read(join(dir, "index.html"));
 
+  html = inlineIncludes(html, dir);
   html = html.replace(/[ \t]*<link rel="stylesheet" href="([^"]+)">\n/g, (_m, href) => {
     if (isRemote(href)) return _m;
     const file = join(dir, href);
     assets.push(href);
     return `<style>\n${block(read(file))}</style>\n`;
   });
-  html = html.replace(/[ \t]*<script src="([^"]+)"><\/script>\n/g, (_m, src) => {
-    if (isRemote(src)) return _m;
-    const file = join(dir, src);
-    assets.push(src);
-    return `<script>\n${block(read(file))}</script>\n`;
-  });
+  html = inlineBundles(html, dir, assets);
+  html = inlineScripts(html, dir, assets);
 
   const leftover = html.match(
     /\b(?:href|src)="(?!data:|#|https?:|\.\/docx-(?:shuffler|detector)\.html)([^"]+)"/g

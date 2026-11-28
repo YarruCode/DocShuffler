@@ -1,15 +1,16 @@
 {
   "name": "docshuffler",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
+  "license": "MIT",
   "type": "module",
-  "description": "Offline single-file DOCX tools: a provenance checker and a metadata shuffler. Sources live in src/, the release build inlines each tool into one HTML file.",
+  "description": "Offline single-file DOCX tool: a metadata editor and a provenance checker for .docx, both inlined into one HTML page that runs from a tab or from disk.",
   "scripts": {
     "build": "node scripts/build.mjs",
     "watch": "node scripts/build.mjs --watch",
     "check": "node scripts/build.mjs --check",
     "pretest": "node scripts/build.mjs",
-    "test": "python -I -X utf8 tests/test_chat_text.py dist/docx-shuffler.html && python -I -X utf8 tests/test_i18n.py dist && python -I -X utf8 tests/test_edges.py dist/docx-shuffler.html dist/docx-detector.html"
+    "test": "python -I -X utf8 tests/test_chat_text.py dist/index.html && python -I -X utf8 tests/test_i18n.py dist && python -I -X utf8 tests/test_edges.py dist/index.html"
   },
   "engines": {
     "node": ">=22"

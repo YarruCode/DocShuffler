@@ -1,13 +1,13 @@
 """Regression tests for the language switch and catalog coverage.
 
-For each built page (index, shuffler, detector) it checks that every key the
-DOM and the inlined scripts ask for exists in both catalogs, that no label
-renders a raw {placeholder}, and that switching languages updates the page and
-survives a reload.
+For the built page it checks that every key the DOM and the inlined scripts ask
+for exists in both catalogs, that no label renders a raw {placeholder}, and
+that switching languages updates the page and survives a reload.
 
-The build inlines every bundle, so I18N.t('literal') calls are all in the file.
-Keys assembled by concatenation are out of reach of this scan, which makes the
-script-derived key list a lower bound, not a complete inventory.
+The page carries one switch and both tool catalogs; the build inlines every
+bundle, so I18N.t('literal') calls are all in the file. Keys assembled by
+concatenation are out of reach of this scan, which makes the script-derived key
+list a lower bound, not a complete inventory.
 
 Usage: python -I -X utf8 test_i18n.py [dist_dir]
 """
@@ -18,7 +18,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 DIST = Path(sys.argv[1] if len(sys.argv) > 1 else "dist").resolve()
-PAGES = ["index.html", "docx-shuffler.html", "docx-detector.html"]
+PAGES = ["index.html"]
 KEY_ATTRS = [
     "data-i18n",
     "data-i18n-html",
@@ -159,7 +159,7 @@ def run_page(browser, name):
 
         page.evaluate("() => I18N.setLang('en')")
         en_title = page.title()
-        en_h1 = page.evaluate("() => document.querySelector('h1').textContent")
+        en_h1 = page.evaluate("() => document.querySelector('.tool h2').textContent")
         page.click('[data-lang-switch] button[data-lang="ru"]')
         ru_state = page.evaluate(
             """() => ({
@@ -171,13 +171,13 @@ def run_page(browser, name):
             })"""
         )
         ru_title = page.title()
-        ru_h1 = page.evaluate("() => document.querySelector('h1').textContent")
+        ru_h1 = page.evaluate("() => document.querySelector('.tool h2').textContent")
         if ru_state["lang"] != "ru" or ru_state["pressed"] != ["ru"]:
             problems.append(f"RU switch did not take: {ru_state}")
         if ru_title == en_title:
             problems.append(f"title did not change on RU: {ru_title!r}")
         if ru_h1 == en_h1:
-            problems.append("h1 did not change on RU")
+            problems.append("tool heading did not change on RU")
         if ru_state["stored"] != "ru":
             problems.append(f"localStorage not persisted: {ru_state['stored']!r}")
 
@@ -194,9 +194,9 @@ def run_page(browser, name):
         if en_state["lang"] != "en" or en_state["pressed"] != ["en"]:
             problems.append(f"EN switch back did not take: {en_state}")
         if page.title() != en_title or page.evaluate(
-            "() => document.querySelector('h1').textContent"
+            "() => document.querySelector('.tool h2').textContent"
         ) != en_h1:
-            problems.append("title/h1 did not return to English")
+            problems.append("title/tool heading did not return to English")
         if en_state["stored"] != "en":
             problems.append(f"localStorage not restored to en: {en_state['stored']!r}")
 

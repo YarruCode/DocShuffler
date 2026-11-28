@@ -1,6 +1,6 @@
-"""Drive docx-shuffler.html's scrubber headlessly: load a .docx, press 'Scrub', save the result.
+"""Drive the editor section of the built page headlessly: load a .docx, press 'Scrub', save the result.
 
-Usage: python -I -X utf8 run_scrub.py <docx-shuffler.html> <in.docx> <out.docx> [--recluster]
+Usage: python -I -X utf8 run_scrub.py <page.html> <in.docx> <out.docx> [--recluster]
 """
 import sys
 from pathlib import Path
@@ -18,15 +18,15 @@ with sync_playwright() as p:
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.goto(html)
-    page.set_input_files("#picker", src)
-    page.wait_for_selector("#editor:not(.hidden)", timeout=15000)
+    page.set_input_files("#sh-picker", src)
+    page.wait_for_selector("#sh-editor:not(.hidden)", timeout=15000)
     if recluster:
-        page.check("#optRecluster")
-    page.click("#scrubBtn")
-    page.wait_for_selector("#report:not(.hidden)", timeout=30000)
-    print("report:", page.inner_text("#report").replace("\n", " | ")[:400])
+        page.check("#sh-optRecluster")
+    page.click("#sh-scrubBtn")
+    page.wait_for_selector("#sh-report:not(.hidden)", timeout=30000)
+    print("report:", page.inner_text("#sh-report").replace("\n", " | ")[:400])
     with page.expect_download(timeout=30000) as dl:
-        page.click("#saveBtn")
+        page.click("#sh-saveBtn")
     dl.value.save_as(dst)
     print("saved", dst, "errors:", errors)
     ctx.close()

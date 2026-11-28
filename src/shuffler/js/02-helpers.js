@@ -2,7 +2,9 @@
 // =====================================================================
 // 2. Namespaces, small helpers
 // =====================================================================
-const $=s=>document.querySelector(s);
+let ROOT=document.querySelector('#sh-app');      // set by mount()
+const $=s=>ROOT.querySelector(s);
+const $$=s=>[...ROOT.querySelectorAll(s)];
 const enc=new TextEncoder(), dec=new TextDecoder();
 const XMLNS_NS='http://www.w3.org/2000/xmlns/';
 const XML_NS='http://www.w3.org/XML/1998/namespace';
@@ -48,7 +50,7 @@ const APP_FIELDS=[
 ];
 const APP_NUMERIC=new Set(['totalTime','pages','words','chars','charsSp','lines','paras']);
 
-const state={files:[],coreDoc:null,appDoc:null,customDoc:null,fileName:'',origBuf:null,customExisted:false,busy:false};
+const state={files:[],coreDoc:null,appDoc:null,customDoc:null,fileName:'',origBuf:null,customExisted:false,busy:false,before:null,analysisError:''};
 
 const p2=n=>String(n).padStart(2,'0');
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
@@ -180,7 +182,7 @@ function setDate(doc,tag,iso){
 // --- tiny UI helpers -------------------------------------------------
 let toastTimer=null;
 function toast(msg,isErr){
-  const t=$('#toast');
+  const t=$('#sh-toast');
   t.textContent=msg;
   t.className=isErr?'show err':'show';
   clearTimeout(toastTimer);
@@ -189,21 +191,21 @@ function toast(msg,isErr){
 let busyKey='sh.busy.working';
 function setBusy(on,key){
   state.busy=!!on;
-  const b=$('#busy');
+  const b=$('#sh-busy');
   if(on){
     busyKey=key||'sh.busy.working';
-    $('#busyText').textContent=I18N.t(busyKey);
+    $('#sh-busyText').textContent=I18N.t(busyKey);
     b.classList.remove('hidden');
   }
   else b.classList.add('hidden');
-  document.querySelectorAll('#bar button,#scrubBtn,#addProp').forEach(el=>{ el.disabled=!!on; });
+  $$('#sh-bar button,#sh-scrubBtn,#sh-addProp').forEach(el=>{ el.disabled=!!on; });
 }
-function rerenderBusy(){ if(state.busy) $('#busyText').textContent=I18N.t(busyKey); }
+function rerenderBusy(){ if(state.busy) $('#sh-busyText').textContent=I18N.t(busyKey); }
 let statusKey='sh.status.ready', statusVars={};
 function setStatus(key,vars){
   statusKey=key;
   statusVars=vars||{};
-  $('#status').textContent=I18N.t(statusKey,statusVars);
+  $('#sh-status').textContent=I18N.t(statusKey,statusVars);
 }
-function rerenderStatus(){ $('#status').textContent=I18N.t(statusKey,statusVars); }
+function rerenderStatus(){ $('#sh-status').textContent=I18N.t(statusKey,statusVars); }
 

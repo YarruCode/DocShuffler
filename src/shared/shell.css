@@ -1,0 +1,32 @@
+/* One page shell: the palette, base typography, header/footer and the single
+   tool panel. The tool stylesheets only style their own widgets. */
+:root{
+  --bg:#0e1116;--panel:#161a20;--panel2:#1c2128;--line:#272d37;--line2:#333a46;
+  --line3:#656d7b;
+  --txt:#e7eaef;--mut:#8b93a3;--acc:#4f8ef7;--acc2:#3a72cc;
+  --warn:#e7a33e;--ok:#4cc38a;--bad:#f06a6a;
+  --gap:16px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--txt);font:14px/1.55 -apple-system,"Segoe UI",Roboto,Arial,sans-serif;min-height:100vh;display:flex;flex-direction:column}
+header{padding:28px 28px 20px;border-bottom:1px solid var(--line)}
+header .inner,footer .inner,.tool{max-width:1080px;margin:0 auto;width:100%}
+.topline{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.topline>div:first-child{flex:1 1 auto;min-width:0}
+.topline .lang-switch{flex:none}
+header h1{font-size:21px;font-weight:650;letter-spacing:.15px;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+header h1 .tag{font:400 10.5px/1.4 ui-monospace,Consolas,monospace;letter-spacing:.3px;color:var(--mut);background:var(--panel2);border:1px solid var(--line);border-radius:20px;padding:3px 9px;white-space:nowrap}
+header p{color:var(--mut);font-size:13px;margin-top:6px;max-width:960px}
+main{flex:1}
+/* The tool's action bar is fixed to the bottom of the viewport, so the blocks that
+   end the page keep a clear strip for it; the footer needs more than main because
+   its centre must stay above the bar. */
+body:has(#sh-bar:not(.hidden)) main{padding-bottom:88px}
+body:has(#sh-bar:not(.hidden)) footer{padding-bottom:120px}
+.tool{padding:22px 28px 40px}
+footer{padding:16px 28px;border-top:1px solid var(--line);color:var(--mut);font-size:12px;text-align:center}
+footer a{color:var(--acc);text-decoration:none}
+footer a:hover{text-decoration:underline}
+code{font:12px/1.4 ui-monospace,Consolas,monospace;background:#0b0e13;border:1px solid var(--line);border-radius:4px;padding:1px 4px}
+@media(max-width:640px){header{padding:20px 14px 14px}.tool{padding:16px 14px 32px}body:has(#sh-bar:not(.hidden)) main{padding-bottom:80px}body:has(#sh-bar:not(.hidden)) footer{padding-bottom:112px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
