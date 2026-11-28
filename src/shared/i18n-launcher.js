@@ -11,12 +11,12 @@ I18N.register({
     "home.shuffler.badge": "Shuffler",
     "home.shuffler.desc":
       "Edit core, extended and custom properties, adjust timestamps, accept tracked changes, restamp <code>w:rsid*</code> session history, clean pasted markup/chat leftovers, and rebuild the <code>.docx</code> ZIP package.",
-    "home.shuffler.open": "Open DocShuffler",
+    "home.shuffler.open": "Open the metadata editor",
     "home.detector.title": "DOCX Provenance Checker",
     "home.detector.badge": "Detector",
     "home.detector.desc":
       "Run a battery of forensic checks on a <code>.docx</code> package to surface concrete signals about generator traces, rewritten edit history, style anomalies, and container metadata — without making automated verdicts.",
-    "home.detector.open": "Open Provenance Checker",
+    "home.detector.open": "Open the provenance checker",
     "home.privacy.lead": "Privacy & offline use:",
     "home.privacy.body":
       "Neither tool uploads files or makes network requests. Each page is a single self-contained HTML file that can also be downloaded from <code>dist/</code> and opened straight from disk.",
@@ -31,7 +31,7 @@ I18N.register({
     "home.shuffler.badge": "Shuffler",
     "home.shuffler.desc":
       "Правка основных, расширенных и пользовательских свойств, настройка меток времени, принятие отслеживаемых изменений, перештамповка истории сеансов <code>w:rsid*</code>, очистка вставленной разметки и следов чатов, а также пересборка ZIP-пакета <code>.docx</code>.",
-    "home.shuffler.open": "Открыть DocShuffler",
+    "home.shuffler.open": "Открыть редактор метаданных",
     "home.detector.title": "Проверка происхождения DOCX",
     "home.detector.badge": "Detector",
     "home.detector.desc":

@@ -2,9 +2,11 @@
 // =====================================================================
 // 5. Load a package
 // =====================================================================
-async function loadFile(file){
-  if(state.busy) return;
-  setBusy(true,'sh.busy.load');
+async function loadFile(file,opts){
+  const silent=!!(opts&&opts.silent);
+  if(state.busy&&!silent) return false;
+  state.lastError='';
+  if(!silent) setBusy(true,'sh.busy.load');
   try{
     await tick();
     const buf=await file.arrayBuffer();
@@ -43,6 +45,7 @@ async function loadFile(file){
     state.customExisted=!!cust;
 
     fillForm();
+    if(silent) return true;
     renderFileInfo();
     $('#report').classList.add('hidden');
     $('#editor').classList.remove('hidden');
@@ -51,10 +54,13 @@ async function loadFile(file){
     renderDiagnostics();
     setStatus('sh.load.status');
     toast(I18N.t('sh.load.toast'));
+    return true;
   }catch(e){
-    toast(e.message||String(e),true);
+    state.lastError=e.message||String(e);
+    if(!silent) toast(state.lastError,true);
+    return false;
   }finally{
-    setBusy(false);
+    if(!silent) setBusy(false);
   }
 }
 

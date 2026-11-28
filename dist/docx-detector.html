@@ -57,6 +57,24 @@ font-weight:600;cursor:pointer;font-family:inherit;transition:background .12s}
 .finding .evid{font-family:ui-monospace,Consolas,monospace;font-size:11.5px;color:#9db0cc;margin-top:5px}
 .finding .heur{font-size:10px;text-transform:uppercase;letter-spacing:.5px;color:var(--mut);border:1px solid var(--line2);border-radius:5px;padding:1px 5px;margin-left:6px}
 .note{font-size:11.5px;color:var(--mut);margin-top:10px;line-height:1.5}
+#batch:focus-visible{outline:2px solid var(--acc);outline-offset:4px;border-radius:12px}
+.scroll{overflow-x:auto}
+.batch{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:12px}
+.batch caption{text-align:left;color:var(--mut);font-size:11.5px;padding-bottom:6px}
+.batch th{text-align:left;font-weight:600;color:var(--mut);font-size:11px;text-transform:uppercase;letter-spacing:.5px;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+.batch td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.batch .b-name{max-width:240px;word-break:break-word}
+.batch .b-top{font-family:ui-monospace,Consolas,monospace;font-size:11.5px;color:#9db0cc}
+.batch tr.error td{color:#f5b0b0}
+.batch .b-err{color:#f5b0b0}
+.batch .count{font-weight:600}
+.batch .count.zero{color:var(--mut);font-weight:400}
+.batch summary{cursor:pointer;color:var(--acc);font-size:12px}
+.batch summary:hover{text-decoration:underline}
+.batch .b-findings td{background:var(--panel2);padding:10px 12px}
+.batch .b-findings .finding{margin-bottom:8px}
+#batchProgress{color:var(--mut);font-size:12.5px;min-height:1.2em}
+.b-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
 #toast{position:fixed;top:16px;right:20px;background:var(--ok);color:#06301c;font-weight:600;padding:10px 18px;border-radius:10px;font-size:13.5px;transition:transform .22s,opacity .22s;
 z-index:50;opacity:0;pointer-events:none;max-width:min(420px,80vw)}
 #toast.show{transform:translateY(0);opacity:1}
@@ -92,7 +110,7 @@ z-index:50;opacity:0;pointer-events:none;max-width:min(420px,80vw)}
   <div id="drop" role="button" tabindex="0">
     <div class="big" data-i18n="dt.drop.big">Drop a .docx file here</div>
     <div class="small" data-i18n="dt.drop.small">or click to browse — the file never leaves your machine</div>
-    <input type="file" id="picker" accept=".docx,.docm,.dotx,.dotm,application/vnd.openxmlformats-officedocument.wordprocessingml.document" class="hidden">
+    <input type="file" id="picker" multiple accept=".docx,.docm,.dotx,.dotm,application/vnd.openxmlformats-officedocument.wordprocessingml.document" class="hidden">
   </div>
 
   <div id="result" class="hidden">
@@ -114,6 +132,36 @@ z-index:50;opacity:0;pointer-events:none;max-width:min(420px,80vw)}
         <button class="btn ghost sm" id="copyBtn" type="button" data-i18n="dt.copy">Copy report as text</button>
         <button class="btn ghost sm" id="downloadBtn" type="button" data-i18n="dt.download">Download report (.txt)</button>
         <button class="btn ghost sm" id="againBtn" type="button" data-i18n="dt.again">Check another file</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="batch" class="hidden" tabindex="-1">
+    <div class="card">
+      <h2 data-i18n="dt.batch.h">Batch check</h2>
+      <div id="batchProgress" role="status" aria-live="polite"></div>
+      <div class="scroll">
+        <table class="batch">
+          <caption data-i18n="dt.batch.caption">Summary of the checked set</caption>
+          <thead>
+            <tr>
+              <th scope="col" data-i18n="dt.batch.file">File</th>
+              <th scope="col" data-i18n="dt.batch.size">Size</th>
+              <th scope="col" data-i18n="dt.batch.bad">Strong</th>
+              <th scope="col" data-i18n="dt.batch.warn">Weaker</th>
+              <th scope="col" data-i18n="dt.batch.info">Info</th>
+              <th scope="col" data-i18n="dt.batch.top">Top finding</th>
+              <th scope="col" data-i18n="dt.batch.details">Details</th>
+            </tr>
+          </thead>
+          <tbody id="batchRows"></tbody>
+        </table>
+      </div>
+      <div class="b-actions">
+        <button class="btn ghost sm" id="batchCsv" type="button" data-i18n="dt.batch.csv">Download summary (.csv)</button>
+        <button class="btn ghost sm" id="batchTxt" type="button" data-i18n="dt.batch.txt">Download report (.txt)</button>
+        <button class="btn ghost sm" id="batchCopy" type="button" data-i18n="dt.batch.copy">Copy report as text</button>
+        <button class="btn ghost sm" id="batchAgain" type="button" data-i18n="dt.batch.again">Check another set</button>
       </div>
     </div>
   </div>
@@ -355,6 +403,24 @@ I18N.register({
     "dt.download": "Download report (.txt)",
     "dt.again": "Check another file",
 
+    "dt.batch.h": "Batch check",
+    "dt.batch.caption": "Summary of the checked set",
+    "dt.batch.progress": "Checked {done} of {total}…",
+    "dt.batch.file": "File",
+    "dt.batch.size": "Size",
+    "dt.batch.bad": "Strong",
+    "dt.batch.warn": "Weaker",
+    "dt.batch.info": "Info",
+    "dt.batch.error": "Error",
+    "dt.batch.top": "Top finding",
+    "dt.batch.csv": "Download summary (.csv)",
+    "dt.batch.txt": "Download report (.txt)",
+    "dt.batch.copy": "Copy report as text",
+    "dt.batch.again": "Check another set",
+    "dt.batch.details": "Details",
+    "dt.batch.none": "No signals",
+    "dt.batch.summaryHead": "File;Size (KB);Strong;Weaker;Info;Top finding",
+
     "dt.summary.bad.one": "{count} strong signal",
     "dt.summary.bad.other": "{count} strong signals",
     "dt.summary.warn.one": "{count} weaker signal",
@@ -371,6 +437,9 @@ I18N.register({
     "dt.toast.analyzed": "Analyzed",
     "dt.toast.copyFailed": "Could not copy: {err}",
     "dt.toast.copied": "Report copied",
+    "dt.toast.batchDone": "Checked {n} files",
+    "dt.toast.batchCopied": "Batch report copied",
+    "dt.toast.batchFailed": "Could not copy: {err}",
 
     "dt.report.head": "DOCX Provenance Checker — {file}",
     "dt.report.footer": "Signals for a conversation, not proof of misconduct.",
@@ -418,6 +487,24 @@ I18N.register({
     "dt.download": "Скачать отчёт (.txt)",
     "dt.again": "Проверить другой файл",
 
+    "dt.batch.h": "Пакетная проверка",
+    "dt.batch.caption": "Сводка по проверенному набору",
+    "dt.batch.progress": "Проверено {done} из {total}…",
+    "dt.batch.file": "Файл",
+    "dt.batch.size": "Размер",
+    "dt.batch.bad": "Сильные",
+    "dt.batch.warn": "Слабые",
+    "dt.batch.info": "Инфо",
+    "dt.batch.error": "Ошибка",
+    "dt.batch.top": "Главная находка",
+    "dt.batch.csv": "Скачать сводку (.csv)",
+    "dt.batch.txt": "Скачать отчёт (.txt)",
+    "dt.batch.copy": "Скопировать отчёт текстом",
+    "dt.batch.again": "Проверить другой набор",
+    "dt.batch.details": "Подробности",
+    "dt.batch.none": "Сигналов нет",
+    "dt.batch.summaryHead": "Файл;Размер (КБ);Сильные;Слабые;Инфо;Главная находка",
+
     "dt.summary.bad.one": "{count} сильный сигнал",
     "dt.summary.bad.few": "{count} сильных сигнала",
     "dt.summary.bad.many": "{count} сильных сигналов",
@@ -438,6 +525,9 @@ I18N.register({
     "dt.toast.analyzed": "Готово",
     "dt.toast.copyFailed": "Не удалось скопировать: {err}",
     "dt.toast.copied": "Отчёт скопирован",
+    "dt.toast.batchDone": "Проверено файлов: {n}",
+    "dt.toast.batchCopied": "Пакетный отчёт скопирован",
+    "dt.toast.batchFailed": "Не удалось скопировать: {err}",
 
     "dt.report.head": "Проверка происхождения DOCX — {file}",
     "dt.report.footer": "Сигналы, о которых стоит поговорить, — не доказательство проступка.",
@@ -1842,6 +1932,14 @@ function fileInfoHtml(pkg){
     I18N.t('dt.file.parts',{count:pkg.files.length});
 }
 
+// The inner markup of one finding, shared by the single-file report and the
+// batch table so the two can never render a finding differently.
+function findingHtml(f){
+  return `<div class="head"><span class="dot ${f.severity}"></span>${esc(f.label)}${f.heuristic?'<span class="heur">'+esc(I18N.t('dt.heurBadge'))+'</span>':''}</div>`+
+    `<div class="expl">${esc(f.explanation)}</div>`+
+    (f.evidence?`<div class="evid">${esc(f.evidence)}</div>`:'');
+}
+
 function renderReport(pkg,findings){
   findings.sort((a,b)=>RANK[b.severity]-RANK[a.severity]);
   const counts={bad:0,warn:0,info:0,ok:0};
@@ -1860,15 +1958,13 @@ function renderReport(pkg,findings){
   for(const f of findings){
     const el=document.createElement('div');
     el.className='finding';
-    el.innerHTML=`<div class="head"><span class="dot ${f.severity}"></span>${esc(f.label)}${f.heuristic?'<span class="heur">'+esc(I18N.t('dt.heurBadge'))+'</span>':''}</div>`+
-      `<div class="expl">${esc(f.explanation)}</div>`+
-      (f.evidence?`<div class="evid">${esc(f.evidence)}</div>`:'');
+    el.innerHTML=findingHtml(f);
     groups.appendChild(el);
   }
 }
 
-function reportAsText(pkg,findings){
-  const lines=[I18N.t('dt.report.head',{file:pkg.fileName}),''];
+function reportText(name,findings){
+  const lines=[I18N.t('dt.report.head',{file:name}),''];
   for(const f of findings){
     lines.push(I18N.t('dt.report.severity',{
       severity:I18N.t('dt.sev.'+f.severity),
@@ -1882,8 +1978,10 @@ function reportAsText(pkg,findings){
   lines.push(I18N.t('dt.report.footer'));
   return lines.join('\n');
 }
+function reportAsText(pkg,findings){ return reportText(pkg.fileName,findings); }
 
 let lastPkg=null, lastFindings=null;
+let batchItems=null, batchTotal=0, batchDone=0, batchSet='batch';
 
 function renderFileInfo(){
   $('#fileInfo').innerHTML=lastPkg?fileInfoHtml(lastPkg):'';
@@ -1940,6 +2038,169 @@ function fallbackCopy(text){
   }catch(e){ return false; }
 }
 
+// ---- Batch mode: one set of .docx checked in a single pass ----
+function isDocxName(name){ return /\.(docx|docm|dotx|dotm)$/i.test(name||''); }
+function setBaseOf(name){ return (name||'').replace(/\.[^.]+$/,'')||'set'; }
+
+function countOf(findings){
+  const c={bad:0,warn:0,info:0,ok:0};
+  findings.forEach(f=>c[f.severity]++);
+  return c;
+}
+
+function setBatchProgress(done,total){
+  const el=$('#batchProgress');
+  if(el) el.textContent = total ? I18N.t('dt.batch.progress',{done,total}) : '';
+}
+
+function topOf(item){
+  return item.findings&&item.findings.length ? item.findings[0].id : I18N.t('dt.batch.none');
+}
+
+function countCell(sev,n){
+  return n ? `<span class="pill ${sev}">${n}</span>` : '<span class="count zero">0</span>';
+}
+
+function renderBatch(){
+  const body=$('#batchRows');
+  if(!body||!batchItems) return;
+  let html='';
+  for(const it of batchItems){
+    const size=I18N.num((it.size||0)/1024,1);
+    if(it.status==='error'){
+      const msg=esc(it.errorKey?I18N.t(it.errorKey):(it.error||''));
+      html+=`<tr class="error"><td class="b-name">${esc(it.name)}</td><td>${size}</td>`+
+        `<td class="b-err" colspan="5">${msg}</td></tr>`;
+      continue;
+    }
+    const c=it.counts;
+    html+=`<tr class="b-row"><td class="b-name">${esc(it.name)}</td><td>${size}</td>`+
+      `<td>${countCell('bad',c.bad)}</td><td>${countCell('warn',c.warn)}</td><td>${countCell('info',c.info)}</td>`+
+      `<td class="b-top">${esc(topOf(it))}</td>`+
+      `<td><details class="b-det"><summary>${esc(I18N.t('dt.batch.details'))}</summary></details></td></tr>`+
+      `<tr class="b-findings hidden"><td colspan="7">${
+        it.findings.length ? it.findings.map(f=>`<div class="finding">${findingHtml(f)}</div>`).join('')
+          : `<div class="note">${esc(I18N.t('dt.empty'))}</div>`}</td></tr>`;
+  }
+  body.innerHTML=html;
+}
+
+async function runBatch(files){
+  if(busy) return;
+  busy=true;
+  batchItems=files.map(f=>({name:f.name,size:f.size||0,status:'pending',
+    findings:[],counts:{bad:0,warn:0,info:0,ok:0}}));
+  batchTotal=files.length; batchDone=0;
+  batchSet=setBaseOf(files[0].name)+'-set';
+  $('#drop').classList.add('hidden');
+  $('#result').classList.add('hidden');
+  $('#batch').classList.remove('hidden');
+  setBatchProgress(0,batchTotal);
+  renderBatch();
+  for(let i=0;i<files.length;i++){
+    const item=batchItems[i];
+    if(!isDocxName(item.name)){
+      item.status='error'; item.errorKey='dt.err.noDocument';
+    }else{
+      try{
+        const pkg=await buildPackage(files[i]);
+        const findings=buildFindings(pkg);
+        findings.sort((a,b)=>RANK[b.severity]-RANK[a.severity]);
+        item.findings=findings;
+        item.counts=countOf(findings);
+        item.status='ok';
+      }catch(e){
+        item.status='error';
+        item.error=String(e&&e.message||e);
+      }
+    }
+    batchDone=i+1;
+    setBatchProgress(batchDone,batchTotal);
+    renderBatch();
+  }
+  busy=false;
+  toast(I18N.t('dt.toast.batchDone',{n:batchTotal}));
+  $('#batch').focus();
+}
+
+function batchAsText(){
+  return batchItems.map(it=>{
+    if(it.status==='error'){
+      return I18N.t('dt.report.head',{file:it.name})+'\n\n'+
+        (it.errorKey?I18N.t(it.errorKey):(it.error||''));
+    }
+    return reportText(it.name,it.findings);
+  }).join('\n\n');
+}
+
+function csvCell(v){
+  const s=String(v==null?'':v);
+  return /[;"\r\n]/.test(s) ? '"'+s.replace(/"/g,'""')+'"' : s;
+}
+
+function batchCsv(){
+  const lines=[I18N.t('dt.batch.summaryHead')];
+  for(const it of batchItems){
+    if(it.status==='ok'){
+      lines.push([it.name,I18N.num(it.size/1024,1),it.counts.bad,it.counts.warn,it.counts.info,
+        it.findings.length?it.findings[0].id:''].map(csvCell).join(';'));
+    }else{
+      lines.push([it.name,I18N.num(it.size/1024,1),'','','',
+        it.errorKey?I18N.t(it.errorKey):(it.error||'')].map(csvCell).join(';'));
+    }
+  }
+  return '\ufeff'+lines.join('\r\n')+'\r\n';
+}
+
+function downloadBlob(text,filename,mime){
+  const url=URL.createObjectURL(new Blob([text],{type:mime||'text/plain;charset=utf-8'}));
+  const a=document.createElement('a');
+  a.href=url; a.download=filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),6000);
+}
+
+$('#batchCsv').onclick=()=>{ if(batchItems) downloadBlob(batchCsv(),batchSet+'-summary.csv','text/csv;charset=utf-8'); };
+$('#batchTxt').onclick=()=>{ if(batchItems) downloadBlob(batchAsText(),batchSet+'-report.txt'); };
+$('#batchCopy').onclick=async()=>{
+  if(!batchItems) return;
+  const text=batchAsText();
+  let ok=false, err='';
+  try{
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      try{ await navigator.clipboard.writeText(text); ok=true; }catch(e){ err=e.message; }
+    }
+    if(!ok) ok=fallbackCopy(text);
+  }catch(e){ ok=false; err=e.message; }
+  toast(I18N.t(ok?'dt.toast.batchCopied':'dt.toast.batchFailed',{err}),!ok);
+};
+$('#batchAgain').onclick=()=>{
+  batchItems=null; batchTotal=0; batchDone=0;
+  $('#batchRows').innerHTML='';
+  $('#batchProgress').textContent='';
+  $('#picker').value='';
+  $('#batch').classList.add('hidden');
+  $('#drop').classList.remove('hidden');
+};
+// `toggle` does not bubble, so listen in the capture phase on the stable tbody.
+$('#batchRows').addEventListener('toggle',e=>{
+  const t=e.target;
+  if(t&&t.tagName==='DETAILS'&&t.classList.contains('b-det')){
+    const more=t.closest('tr')&&t.closest('tr').nextElementSibling;
+    if(more&&more.classList.contains('b-findings')) more.classList.toggle('hidden',!t.open);
+  }
+},true);
+
+function handleFiles(fileList){
+  const files=fileList?Array.from(fileList):[];
+  if(!files.length) return;
+  if(files.length===1){ loadFile(files[0]); return; }
+  // A set without a single .docx has no batch to run: fall back to the
+  // existing single-file path, which shows the usual wrong-type toast.
+  if(!files.some(f=>isDocxName(f.name))){ loadFile(files[0]); return; }
+  runBatch(files);
+}
+
 $('#copyBtn').onclick=async()=>{
   if(!lastPkg) return;
   const text=reportAsText(lastPkg,lastFindings);
@@ -1982,6 +2243,10 @@ I18N.onChange(()=>{
     renderFileInfo();
     renderReport(lastPkg,lastFindings);
   }
+  if(batchItems){
+    setBatchProgress(batchDone,batchTotal);
+    renderBatch();
+  }
 });
 // a file dropped outside the drop zone must not make the browser open or download it
 ['dragover','drop'].forEach(ev=>window.addEventListener(ev,e=>e.preventDefault()));
@@ -1989,10 +2254,10 @@ I18N.onChange(()=>{
 const drop=$('#drop'), picker=$('#picker');
 drop.onclick=()=>picker.click();
 drop.onkeydown=e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); picker.click(); } };
-picker.onchange=()=>{ const f=picker.files[0]; if(f) loadFile(f); picker.value=''; };
+picker.onchange=()=>{ const files=Array.from(picker.files); picker.value=''; handleFiles(files); };
 ['dragenter','dragover'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add('over');}));
 ['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove('over');}));
-drop.addEventListener('drop',e=>{ const f=e.dataTransfer.files[0]; if(f) loadFile(f); });
+drop.addEventListener('drop',e=>{ handleFiles(e.dataTransfer.files); });
 </script>
 </body>
 </html>

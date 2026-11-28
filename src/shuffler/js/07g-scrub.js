@@ -2,9 +2,12 @@
 // =====================================================================
 // 7g. The scrub itself
 // =====================================================================
-async function scrub(){
-  if(!state.files.length||state.busy) return;
-  setBusy(true,'sh.busy.scrub');
+async function scrub(opts){
+  const silent=!!(opts&&opts.silent);
+  if(!state.files.length) return false;
+  if(state.busy&&!silent) return false;
+  state.lastError='';
+  if(!silent) setBusy(true,'sh.busy.scrub');
   await tick();
   try{
     // what the user changed by hand is captured before the run rewrites the form
@@ -135,14 +138,23 @@ async function scrub(){
       stats.rsidPool=rc.poolSize;
       stats.sessions=rc.slots;
     }
-    renderReport(stats,{created,anchor,revision,s,changes,file:state.fileName});
-    renderDiagnostics();
-    setStatus('sh.status.scrubbed');
-    toast(I18N.t('sh.toast.scrubbed'));
+    const meta={created,anchor,revision,s,changes,file:state.fileName};
+    if(silent){
+      // the batch keeps the numbers for its table but leaves the page alone
+      lastReport={s:stats,meta};
+    }else{
+      renderReport(stats,meta);
+      renderDiagnostics();
+      setStatus('sh.status.scrubbed');
+      toast(I18N.t('sh.toast.scrubbed'));
+    }
+    return true;
   }catch(e){
-    toast(e.message||String(e),true);
+    state.lastError=e.message||String(e);
+    if(!silent) toast(state.lastError,true);
+    return false;
   }finally{
-    setBusy(false);
+    if(!silent) setBusy(false);
   }
 }
 let lastReport=null;

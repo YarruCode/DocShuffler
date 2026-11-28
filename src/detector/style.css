@@ -48,6 +48,24 @@ font-weight:600;cursor:pointer;font-family:inherit;transition:background .12s}
 .finding .evid{font-family:ui-monospace,Consolas,monospace;font-size:11.5px;color:#9db0cc;margin-top:5px}
 .finding .heur{font-size:10px;text-transform:uppercase;letter-spacing:.5px;color:var(--mut);border:1px solid var(--line2);border-radius:5px;padding:1px 5px;margin-left:6px}
 .note{font-size:11.5px;color:var(--mut);margin-top:10px;line-height:1.5}
+#batch:focus-visible{outline:2px solid var(--acc);outline-offset:4px;border-radius:12px}
+.scroll{overflow-x:auto}
+.batch{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:12px}
+.batch caption{text-align:left;color:var(--mut);font-size:11.5px;padding-bottom:6px}
+.batch th{text-align:left;font-weight:600;color:var(--mut);font-size:11px;text-transform:uppercase;letter-spacing:.5px;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+.batch td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.batch .b-name{max-width:240px;word-break:break-word}
+.batch .b-top{font-family:ui-monospace,Consolas,monospace;font-size:11.5px;color:#9db0cc}
+.batch tr.error td{color:#f5b0b0}
+.batch .b-err{color:#f5b0b0}
+.batch .count{font-weight:600}
+.batch .count.zero{color:var(--mut);font-weight:400}
+.batch summary{cursor:pointer;color:var(--acc);font-size:12px}
+.batch summary:hover{text-decoration:underline}
+.batch .b-findings td{background:var(--panel2);padding:10px 12px}
+.batch .b-findings .finding{margin-bottom:8px}
+#batchProgress{color:var(--mut);font-size:12.5px;min-height:1.2em}
+.b-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
 #toast{position:fixed;top:16px;right:20px;background:var(--ok);color:#06301c;font-weight:600;padding:10px 18px;border-radius:10px;font-size:13.5px;transition:transform .22s,opacity .22s;
 z-index:50;opacity:0;pointer-events:none;max-width:min(420px,80vw)}
 #toast.show{transform:translateY(0);opacity:1}

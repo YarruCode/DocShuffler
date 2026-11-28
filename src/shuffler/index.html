@@ -26,7 +26,28 @@
   <div id="drop" role="button" tabindex="0">
     <div class="big" data-i18n="sh.drop.big">Drop a .docx file here</div>
     <div class="small" data-i18n="sh.drop.small">or click to browse — the file never leaves your machine</div>
-    <input type="file" id="picker" accept=".docx,.docm,.dotx,.dotm,application/vnd.openxmlformats-officedocument.wordprocessingml.document" class="hidden">
+    <input type="file" id="picker" multiple accept=".docx,.docm,.dotx,.dotm,application/vnd.openxmlformats-officedocument.wordprocessingml.document" class="hidden">
+  </div>
+
+  <div id="batch" class="hidden">
+    <div class="card">
+      <h2 data-i18n="sh.batch.h">Batch processing</h2>
+      <div id="batchProgress" aria-live="polite"></div>
+      <table>
+        <thead><tr>
+          <th scope="col" style="width:46%" data-i18n="sh.batch.file">File</th>
+          <th scope="col" style="width:26%" data-i18n="sh.batch.result">Result</th>
+          <th scope="col" style="width:14%" data-i18n="sh.batch.parts">Parts</th>
+          <th scope="col" style="width:14%" data-i18n="sh.batch.size">Size</th>
+        </tr></thead>
+        <tbody id="batchRows"></tbody>
+      </table>
+      <div class="note" data-i18n="sh.batch.note">Batch mode applies the automatic passes to every file. Property fields are taken from each document as it is; per-field edits are ignored.</div>
+      <div id="batchActions" class="hidden">
+        <button class="btn" id="batchDownload" type="button" data-i18n="sh.batch.download">Download archive</button>
+        <button class="btn ghost" id="batchReset" type="button" data-i18n="sh.batch.again">Process another set</button>
+      </div>
+    </div>
   </div>
 
   <div id="editor" class="hidden">

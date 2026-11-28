@@ -33,6 +33,13 @@ main{max-width:1080px;margin:0 auto;padding:22px 28px 96px}
 #fileInfo{display:flex;gap:6px 18px;flex-wrap:wrap;color:var(--mut);font-size:12.5px}
 #fileInfo b{color:var(--txt);font-weight:600}
 .hidden{display:none!important}
+#batchProgress{margin-bottom:10px;font-size:12.5px;color:var(--mut)}
+#batchProgress b{color:var(--txt)}
+#batchActions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+#batchRows td{overflow-wrap:anywhere}
+#batchRows .ok{color:var(--ok)}
+#batchRows .bad{color:var(--bad)}
+#batchRows .num{font-variant-numeric:tabular-nums;white-space:nowrap}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:13px 18px}
 .fld label{display:block;font-size:11.5px;color:var(--mut);margin-bottom:4px;letter-spacing:.2px}
 .fld input,.fld select{width:100%;background:var(--panel2);border:1px solid var(--line);color:var(--txt);
@@ -124,7 +131,28 @@ code{font:12px/1.4 ui-monospace,Consolas,monospace;background:#0b0e13;border:1px
   <div id="drop" role="button" tabindex="0">
     <div class="big" data-i18n="sh.drop.big">Drop a .docx file here</div>
     <div class="small" data-i18n="sh.drop.small">or click to browse — the file never leaves your machine</div>
-    <input type="file" id="picker" accept=".docx,.docm,.dotx,.dotm,application/vnd.openxmlformats-officedocument.wordprocessingml.document" class="hidden">
+    <input type="file" id="picker" multiple accept=".docx,.docm,.dotx,.dotm,application/vnd.openxmlformats-officedocument.wordprocessingml.document" class="hidden">
+  </div>
+
+  <div id="batch" class="hidden">
+    <div class="card">
+      <h2 data-i18n="sh.batch.h">Batch processing</h2>
+      <div id="batchProgress" aria-live="polite"></div>
+      <table>
+        <thead><tr>
+          <th scope="col" style="width:46%" data-i18n="sh.batch.file">File</th>
+          <th scope="col" style="width:26%" data-i18n="sh.batch.result">Result</th>
+          <th scope="col" style="width:14%" data-i18n="sh.batch.parts">Parts</th>
+          <th scope="col" style="width:14%" data-i18n="sh.batch.size">Size</th>
+        </tr></thead>
+        <tbody id="batchRows"></tbody>
+      </table>
+      <div class="note" data-i18n="sh.batch.note">Batch mode applies the automatic passes to every file. Property fields are taken from each document as it is; per-field edits are ignored.</div>
+      <div id="batchActions" class="hidden">
+        <button class="btn" id="batchDownload" type="button" data-i18n="sh.batch.download">Download archive</button>
+        <button class="btn ghost" id="batchReset" type="button" data-i18n="sh.batch.again">Process another set</button>
+      </div>
+    </div>
   </div>
 
   <div id="editor" class="hidden">
@@ -547,6 +575,26 @@ I18N.register({
     "sh.busy.load": "Reading package…",
     "sh.busy.scrub": "Laundering package…",
     "sh.busy.save": "Building package…",
+    "sh.busy.batch": "Cleaning {done} of {total}…",
+
+    "sh.batch.h": "Batch processing",
+    "sh.batch.caption":
+      "Every selected .docx is cleaned with the current options, then all results are packed into one archive.",
+    "sh.batch.progress": "Batch processing: {done} of {total}…",
+    "sh.batch.file": "File",
+    "sh.batch.result": "Result",
+    "sh.batch.parts": "Parts",
+    "sh.batch.size": "Size",
+    "sh.batch.ok": "ok",
+    "sh.batch.kb": "{size} KB",
+    "sh.batch.download": "Download archive",
+    "sh.batch.again": "Process another set",
+    "sh.batch.note":
+      "Batch mode applies the automatic passes to every file. Property fields are taken from each document as it is; per-field edits are ignored.",
+    "sh.batch.nothing": "No file in the set could be cleaned.",
+    "sh.batch.zipName": "docshuffler-batch.zip",
+    "sh.toast.batchDone": "Cleaned {done} of {total}",
+    "sh.toast.batchFailed": "No file could be cleaned — see the table.",
 
     "sh.field.title": "Title",
     "sh.field.subject": "Subject",
@@ -781,6 +829,26 @@ I18N.register({
     "sh.busy.load": "Чтение пакета…",
     "sh.busy.scrub": "Очистка пакета…",
     "sh.busy.save": "Сборка пакета…",
+    "sh.busy.batch": "Очистка: {done} из {total}…",
+
+    "sh.batch.h": "Пакетная обработка",
+    "sh.batch.caption":
+      "Каждый выбранный .docx очищается с текущими настройками, затем все результаты собираются в один архив.",
+    "sh.batch.progress": "Пакетная обработка: {done} из {total}…",
+    "sh.batch.file": "Файл",
+    "sh.batch.result": "Результат",
+    "sh.batch.parts": "Части",
+    "sh.batch.size": "Размер",
+    "sh.batch.ok": "готово",
+    "sh.batch.kb": "{size} КБ",
+    "sh.batch.download": "Скачать архив",
+    "sh.batch.again": "Обработать другой набор",
+    "sh.batch.note":
+      "Пакетный режим применяет автоматические проходы к каждому файлу. Поля свойств берутся из документа как есть; правки отдельных полей не учитываются.",
+    "sh.batch.nothing": "Ни один файл из набора не удалось очистить.",
+    "sh.batch.zipName": "docshuffler-batch.zip",
+    "sh.toast.batchDone": "Готово: {done} из {total}",
+    "sh.toast.batchFailed": "Ни один файл не удалось очистить — смотрите таблицу.",
 
     "sh.field.title": "Заголовок",
     "sh.field.subject": "Тема",
@@ -1406,9 +1474,11 @@ function showCustomEmpty(){
 // =====================================================================
 // 5. Load a package
 // =====================================================================
-async function loadFile(file){
-  if(state.busy) return;
-  setBusy(true,'sh.busy.load');
+async function loadFile(file,opts){
+  const silent=!!(opts&&opts.silent);
+  if(state.busy&&!silent) return false;
+  state.lastError='';
+  if(!silent) setBusy(true,'sh.busy.load');
   try{
     await tick();
     const buf=await file.arrayBuffer();
@@ -1447,6 +1517,7 @@ async function loadFile(file){
     state.customExisted=!!cust;
 
     fillForm();
+    if(silent) return true;
     renderFileInfo();
     $('#report').classList.add('hidden');
     $('#editor').classList.remove('hidden');
@@ -1455,10 +1526,13 @@ async function loadFile(file){
     renderDiagnostics();
     setStatus('sh.load.status');
     toast(I18N.t('sh.load.toast'));
+    return true;
   }catch(e){
-    toast(e.message||String(e),true);
+    state.lastError=e.message||String(e);
+    if(!silent) toast(state.lastError,true);
+    return false;
   }finally{
-    setBusy(false);
+    if(!silent) setBusy(false);
   }
 }
 
@@ -2874,9 +2948,12 @@ function ensureCustomDoc(){
 // =====================================================================
 // 7g. The scrub itself
 // =====================================================================
-async function scrub(){
-  if(!state.files.length||state.busy) return;
-  setBusy(true,'sh.busy.scrub');
+async function scrub(opts){
+  const silent=!!(opts&&opts.silent);
+  if(!state.files.length) return false;
+  if(state.busy&&!silent) return false;
+  state.lastError='';
+  if(!silent) setBusy(true,'sh.busy.scrub');
   await tick();
   try{
     // what the user changed by hand is captured before the run rewrites the form
@@ -3007,14 +3084,23 @@ async function scrub(){
       stats.rsidPool=rc.poolSize;
       stats.sessions=rc.slots;
     }
-    renderReport(stats,{created,anchor,revision,s,changes,file:state.fileName});
-    renderDiagnostics();
-    setStatus('sh.status.scrubbed');
-    toast(I18N.t('sh.toast.scrubbed'));
+    const meta={created,anchor,revision,s,changes,file:state.fileName};
+    if(silent){
+      // the batch keeps the numbers for its table but leaves the page alone
+      lastReport={s:stats,meta};
+    }else{
+      renderReport(stats,meta);
+      renderDiagnostics();
+      setStatus('sh.status.scrubbed');
+      toast(I18N.t('sh.toast.scrubbed'));
+    }
+    return true;
   }catch(e){
-    toast(e.message||String(e),true);
+    state.lastError=e.message||String(e);
+    if(!silent) toast(state.lastError,true);
+    return false;
   }finally{
-    setBusy(false);
+    if(!silent) setBusy(false);
   }
 }
 let lastReport=null;
@@ -3209,6 +3295,12 @@ async function saveFile(){
     setBusy(false);
   }
 }
+
+// the bytes Save would download, without the download — used by batch mode
+async function packCurrent(){
+  if(!state.files.length) return null;
+  return zip(state.files);
+}
 </script>
 <script>
 "use strict";
@@ -3244,9 +3336,16 @@ document.addEventListener('keydown',e=>{
 });
 
 const drop=$('#drop'), picker=$('#picker');
+const DOCX_RE=/\.(docx|docm|dotx|dotm)$/i;
 drop.onclick=()=>picker.click();
 drop.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); picker.click(); } });
-picker.onchange=()=>{ const f=picker.files[0]; if(f) openDropped(f,1); picker.value=''; };
+picker.onchange=()=>{
+  const files=[...picker.files].filter(f=>DOCX_RE.test(f.name));
+  picker.value='';
+  if(!files.length) return;
+  if(files.length===1) openDropped(files[0],1);
+  else startBatch(files);
+};
 ['dragover','dragenter'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add('over');}));
 ['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove('over');}));
 
@@ -3278,12 +3377,103 @@ window.addEventListener('drop',e=>{
   e.preventDefault();
   drop.classList.remove('over');
   const files=[...(e.dataTransfer?e.dataTransfer.files:[])];
-  const f=files.find(f=>/\.(docx|docm|dotx|dotm)$/i.test(f.name));
-  if(!f){ toast(I18N.t('sh.toast.dropWrong'),true); return; }
-  openDropped(f,files.length);
+  const docx=files.filter(f=>DOCX_RE.test(f.name));
+  if(!docx.length){ toast(I18N.t('sh.toast.dropWrong'),true); return; }
+  if(docx.length===1) openDropped(docx[0],files.length);
+  else startBatch(docx);
 });
 
-I18N.onChange(()=>{ I18N.apply(); if(state.files.length) renderFileInfo(); renderDiagnostics(); rerenderReport(); rerenderStatus(); rerenderBusy(); });
+// --- batch mode -------------------------------------------------------
+// A set of files goes through the same load -> scrub -> zip pipeline one by
+// one; nothing in the single-file UI is touched while it runs.
+let batchRows=[], batchBlob=null, batchTotal=0, batchDone=0;
+
+function showBatchProgress(){
+  $('#batchProgress').textContent=I18N.t('sh.batch.progress',{done:batchDone,total:batchTotal});
+}
+function renderBatchRows(){
+  if($('#batch').classList.contains('hidden')) return;
+  $('#batchRows').innerHTML=batchRows.map(r=>{
+    const res=r.ok
+      ?`<span class="ok">${esc(I18N.t('sh.batch.ok'))}</span>`
+      :`<span class="bad">${esc(r.error||'')}</span>`;
+    const parts=r.ok?r.parts:'—';
+    const size=r.ok?esc(I18N.t('sh.batch.kb',{size:I18N.num(r.size/1024,1)})):'—';
+    return `<tr><td>${esc(r.name)}</td><td>${res}</td><td class="num">${parts}</td><td class="num">${size}</td></tr>`;
+  }).join('');
+}
+function downloadBatch(){
+  if(!batchBlob) return;
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([batchBlob],{type:'application/zip'}));
+  a.download=I18N.t('sh.batch.zipName');
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),6000);
+}
+async function startBatch(files){
+  if(state.busy||!files.length) return;
+  batchRows=[]; batchBlob=null; batchTotal=files.length; batchDone=0;
+  $('#drop').classList.add('hidden');
+  $('#editor').classList.add('hidden');
+  $('#batch').classList.remove('hidden');
+  $('#batchActions').classList.add('hidden');
+  renderBatchRows();
+  showBatchProgress();
+  setBusy(true,'sh.busy.batch');
+  $('#busyText').textContent=I18N.t('sh.busy.batch',{done:0,total:batchTotal});
+  try{
+    const entries=[];
+    let okCount=0;
+    for(const file of files){
+      state.lastError='';
+      const loaded=await loadFile(file,{silent:true});
+      const row={name:file.name,ok:false,error:'',parts:0,size:0,data:null};
+      if(loaded&&await scrub({silent:true})){
+        row.data=await packCurrent();
+        row.ok=true;
+        row.parts=lastReport?lastReport.s.parts:0;
+        row.size=row.data.length;
+        okCount++;
+        entries.push({name:file.name.replace(DOCX_RE,'')+'-meta.docx',data:row.data});
+      }else{
+        row.error=state.lastError||I18N.t('sh.batch.nothing');
+      }
+      row.data=null;
+      batchRows.push(row);
+      batchDone++;
+      renderBatchRows();
+      showBatchProgress();
+      $('#busyText').textContent=I18N.t('sh.busy.batch',{done:batchDone,total:batchTotal});
+      await tick();
+    }
+    if(entries.length){
+      batchBlob=await zip(entries);
+      $('#batchActions').classList.remove('hidden');
+      downloadBatch();
+      toast(I18N.t('sh.toast.batchDone',{done:okCount,total:batchTotal}));
+    }else{
+      toast(I18N.t('sh.toast.batchFailed'),true);
+    }
+  }catch(e){
+    batchBlob=null;
+    toast(e.message||String(e),true);
+  }finally{
+    setBusy(false);
+  }
+}
+$('#batchDownload').onclick=downloadBatch;
+$('#batchReset').onclick=()=>{
+  if(state.busy) return;
+  batchRows=[]; batchBlob=null; batchTotal=0; batchDone=0;
+  $('#batchRows').innerHTML='';
+  $('#batchActions').classList.add('hidden');
+  $('#batch').classList.add('hidden');
+  $('#drop').classList.remove('hidden');
+};
+
+I18N.onChange(()=>{ I18N.apply(); if(state.files.length) renderFileInfo(); renderDiagnostics(); rerenderReport(); rerenderStatus(); rerenderBusy(); renderBatchRows(); if(batchTotal) showBatchProgress(); });
 </script>
 </body>
 </html>

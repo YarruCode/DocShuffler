@@ -69,6 +69,26 @@ I18N.register({
     "sh.busy.load": "Reading package…",
     "sh.busy.scrub": "Laundering package…",
     "sh.busy.save": "Building package…",
+    "sh.busy.batch": "Cleaning {done} of {total}…",
+
+    "sh.batch.h": "Batch processing",
+    "sh.batch.caption":
+      "Every selected .docx is cleaned with the current options, then all results are packed into one archive.",
+    "sh.batch.progress": "Batch processing: {done} of {total}…",
+    "sh.batch.file": "File",
+    "sh.batch.result": "Result",
+    "sh.batch.parts": "Parts",
+    "sh.batch.size": "Size",
+    "sh.batch.ok": "ok",
+    "sh.batch.kb": "{size} KB",
+    "sh.batch.download": "Download archive",
+    "sh.batch.again": "Process another set",
+    "sh.batch.note":
+      "Batch mode applies the automatic passes to every file. Property fields are taken from each document as it is; per-field edits are ignored.",
+    "sh.batch.nothing": "No file in the set could be cleaned.",
+    "sh.batch.zipName": "docshuffler-batch.zip",
+    "sh.toast.batchDone": "Cleaned {done} of {total}",
+    "sh.toast.batchFailed": "No file could be cleaned — see the table.",
 
     "sh.field.title": "Title",
     "sh.field.subject": "Subject",
@@ -303,6 +323,26 @@ I18N.register({
     "sh.busy.load": "Чтение пакета…",
     "sh.busy.scrub": "Очистка пакета…",
     "sh.busy.save": "Сборка пакета…",
+    "sh.busy.batch": "Очистка: {done} из {total}…",
+
+    "sh.batch.h": "Пакетная обработка",
+    "sh.batch.caption":
+      "Каждый выбранный .docx очищается с текущими настройками, затем все результаты собираются в один архив.",
+    "sh.batch.progress": "Пакетная обработка: {done} из {total}…",
+    "sh.batch.file": "Файл",
+    "sh.batch.result": "Результат",
+    "sh.batch.parts": "Части",
+    "sh.batch.size": "Размер",
+    "sh.batch.ok": "готово",
+    "sh.batch.kb": "{size} КБ",
+    "sh.batch.download": "Скачать архив",
+    "sh.batch.again": "Обработать другой набор",
+    "sh.batch.note":
+      "Пакетный режим применяет автоматические проходы к каждому файлу. Поля свойств берутся из документа как есть; правки отдельных полей не учитываются.",
+    "sh.batch.nothing": "Ни один файл из набора не удалось очистить.",
+    "sh.batch.zipName": "docshuffler-batch.zip",
+    "sh.toast.batchDone": "Готово: {done} из {total}",
+    "sh.toast.batchFailed": "Ни один файл не удалось очистить — смотрите таблицу.",
 
     "sh.field.title": "Заголовок",
     "sh.field.subject": "Тема",

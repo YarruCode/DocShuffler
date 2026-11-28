@@ -64,3 +64,9 @@ async function saveFile(){
   }
 }
 
+// the bytes Save would download, without the download — used by batch mode
+async function packCurrent(){
+  if(!state.files.length) return null;
+  return zip(state.files);
+}
+

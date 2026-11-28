@@ -26,7 +26,7 @@
   <div id="drop" role="button" tabindex="0">
     <div class="big" data-i18n="dt.drop.big">Drop a .docx file here</div>
     <div class="small" data-i18n="dt.drop.small">or click to browse — the file never leaves your machine</div>
-    <input type="file" id="picker" accept=".docx,.docm,.dotx,.dotm,application/vnd.openxmlformats-officedocument.wordprocessingml.document" class="hidden">
+    <input type="file" id="picker" multiple accept=".docx,.docm,.dotx,.dotm,application/vnd.openxmlformats-officedocument.wordprocessingml.document" class="hidden">
   </div>
 
   <div id="result" class="hidden">
@@ -48,6 +48,36 @@
         <button class="btn ghost sm" id="copyBtn" type="button" data-i18n="dt.copy">Copy report as text</button>
         <button class="btn ghost sm" id="downloadBtn" type="button" data-i18n="dt.download">Download report (.txt)</button>
         <button class="btn ghost sm" id="againBtn" type="button" data-i18n="dt.again">Check another file</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="batch" class="hidden" tabindex="-1">
+    <div class="card">
+      <h2 data-i18n="dt.batch.h">Batch check</h2>
+      <div id="batchProgress" role="status" aria-live="polite"></div>
+      <div class="scroll">
+        <table class="batch">
+          <caption data-i18n="dt.batch.caption">Summary of the checked set</caption>
+          <thead>
+            <tr>
+              <th scope="col" data-i18n="dt.batch.file">File</th>
+              <th scope="col" data-i18n="dt.batch.size">Size</th>
+              <th scope="col" data-i18n="dt.batch.bad">Strong</th>
+              <th scope="col" data-i18n="dt.batch.warn">Weaker</th>
+              <th scope="col" data-i18n="dt.batch.info">Info</th>
+              <th scope="col" data-i18n="dt.batch.top">Top finding</th>
+              <th scope="col" data-i18n="dt.batch.details">Details</th>
+            </tr>
+          </thead>
+          <tbody id="batchRows"></tbody>
+        </table>
+      </div>
+      <div class="b-actions">
+        <button class="btn ghost sm" id="batchCsv" type="button" data-i18n="dt.batch.csv">Download summary (.csv)</button>
+        <button class="btn ghost sm" id="batchTxt" type="button" data-i18n="dt.batch.txt">Download report (.txt)</button>
+        <button class="btn ghost sm" id="batchCopy" type="button" data-i18n="dt.batch.copy">Copy report as text</button>
+        <button class="btn ghost sm" id="batchAgain" type="button" data-i18n="dt.batch.again">Check another set</button>
       </div>
     </div>
   </div>

@@ -31,9 +31,16 @@ document.addEventListener('keydown',e=>{
 });
 
 const drop=$('#drop'), picker=$('#picker');
+const DOCX_RE=/\.(docx|docm|dotx|dotm)$/i;
 drop.onclick=()=>picker.click();
 drop.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); picker.click(); } });
-picker.onchange=()=>{ const f=picker.files[0]; if(f) openDropped(f,1); picker.value=''; };
+picker.onchange=()=>{
+  const files=[...picker.files].filter(f=>DOCX_RE.test(f.name));
+  picker.value='';
+  if(!files.length) return;
+  if(files.length===1) openDropped(files[0],1);
+  else startBatch(files);
+};
 ['dragover','dragenter'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add('over');}));
 ['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove('over');}));
 
@@ -65,9 +72,100 @@ window.addEventListener('drop',e=>{
   e.preventDefault();
   drop.classList.remove('over');
   const files=[...(e.dataTransfer?e.dataTransfer.files:[])];
-  const f=files.find(f=>/\.(docx|docm|dotx|dotm)$/i.test(f.name));
-  if(!f){ toast(I18N.t('sh.toast.dropWrong'),true); return; }
-  openDropped(f,files.length);
+  const docx=files.filter(f=>DOCX_RE.test(f.name));
+  if(!docx.length){ toast(I18N.t('sh.toast.dropWrong'),true); return; }
+  if(docx.length===1) openDropped(docx[0],files.length);
+  else startBatch(docx);
 });
 
-I18N.onChange(()=>{ I18N.apply(); if(state.files.length) renderFileInfo(); renderDiagnostics(); rerenderReport(); rerenderStatus(); rerenderBusy(); });
+// --- batch mode -------------------------------------------------------
+// A set of files goes through the same load -> scrub -> zip pipeline one by
+// one; nothing in the single-file UI is touched while it runs.
+let batchRows=[], batchBlob=null, batchTotal=0, batchDone=0;
+
+function showBatchProgress(){
+  $('#batchProgress').textContent=I18N.t('sh.batch.progress',{done:batchDone,total:batchTotal});
+}
+function renderBatchRows(){
+  if($('#batch').classList.contains('hidden')) return;
+  $('#batchRows').innerHTML=batchRows.map(r=>{
+    const res=r.ok
+      ?`<span class="ok">${esc(I18N.t('sh.batch.ok'))}</span>`
+      :`<span class="bad">${esc(r.error||'')}</span>`;
+    const parts=r.ok?r.parts:'—';
+    const size=r.ok?esc(I18N.t('sh.batch.kb',{size:I18N.num(r.size/1024,1)})):'—';
+    return `<tr><td>${esc(r.name)}</td><td>${res}</td><td class="num">${parts}</td><td class="num">${size}</td></tr>`;
+  }).join('');
+}
+function downloadBatch(){
+  if(!batchBlob) return;
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([batchBlob],{type:'application/zip'}));
+  a.download=I18N.t('sh.batch.zipName');
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),6000);
+}
+async function startBatch(files){
+  if(state.busy||!files.length) return;
+  batchRows=[]; batchBlob=null; batchTotal=files.length; batchDone=0;
+  $('#drop').classList.add('hidden');
+  $('#editor').classList.add('hidden');
+  $('#batch').classList.remove('hidden');
+  $('#batchActions').classList.add('hidden');
+  renderBatchRows();
+  showBatchProgress();
+  setBusy(true,'sh.busy.batch');
+  $('#busyText').textContent=I18N.t('sh.busy.batch',{done:0,total:batchTotal});
+  try{
+    const entries=[];
+    let okCount=0;
+    for(const file of files){
+      state.lastError='';
+      const loaded=await loadFile(file,{silent:true});
+      const row={name:file.name,ok:false,error:'',parts:0,size:0,data:null};
+      if(loaded&&await scrub({silent:true})){
+        row.data=await packCurrent();
+        row.ok=true;
+        row.parts=lastReport?lastReport.s.parts:0;
+        row.size=row.data.length;
+        okCount++;
+        entries.push({name:file.name.replace(DOCX_RE,'')+'-meta.docx',data:row.data});
+      }else{
+        row.error=state.lastError||I18N.t('sh.batch.nothing');
+      }
+      row.data=null;
+      batchRows.push(row);
+      batchDone++;
+      renderBatchRows();
+      showBatchProgress();
+      $('#busyText').textContent=I18N.t('sh.busy.batch',{done:batchDone,total:batchTotal});
+      await tick();
+    }
+    if(entries.length){
+      batchBlob=await zip(entries);
+      $('#batchActions').classList.remove('hidden');
+      downloadBatch();
+      toast(I18N.t('sh.toast.batchDone',{done:okCount,total:batchTotal}));
+    }else{
+      toast(I18N.t('sh.toast.batchFailed'),true);
+    }
+  }catch(e){
+    batchBlob=null;
+    toast(e.message||String(e),true);
+  }finally{
+    setBusy(false);
+  }
+}
+$('#batchDownload').onclick=downloadBatch;
+$('#batchReset').onclick=()=>{
+  if(state.busy) return;
+  batchRows=[]; batchBlob=null; batchTotal=0; batchDone=0;
+  $('#batchRows').innerHTML='';
+  $('#batchActions').classList.add('hidden');
+  $('#batch').classList.add('hidden');
+  $('#drop').classList.remove('hidden');
+};
+
+I18N.onChange(()=>{ I18N.apply(); if(state.files.length) renderFileInfo(); renderDiagnostics(); rerenderReport(); rerenderStatus(); rerenderBusy(); renderBatchRows(); if(batchTotal) showBatchProgress(); });
