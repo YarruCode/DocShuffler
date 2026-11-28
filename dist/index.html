@@ -2,9 +2,10 @@
 <!-- Built by scripts/build.mjs from src/ — edit the sources there, not this file. -->
 <html lang="en">
 <head>
+<script>try{var l=localStorage.getItem('docshuffler.lang');if(l!=='en'&&l!=='ru')l=navigator.language||'';document.documentElement.lang=/^ru\b/i.test(l)?'ru':'en'}catch(e){}</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>DocShuffler — Offline DOCX Tools</title>
+<title data-i18n="home.title">DocShuffler — Offline DOCX Tools</title>
 <style>
 :root{
   --bg:#0e1116;--panel:#161a20;--panel2:#1c2128;--line:#272d37;--line2:#333a46;
@@ -36,14 +37,34 @@ code{font:12px/1.4 ui-monospace,Consolas,monospace;background:#0b0e13;border:1px
 footer{padding:16px 28px;border-top:1px solid var(--line);color:var(--mut);font-size:12px;text-align:center}
 footer a{color:var(--acc);text-decoration:none}
 footer a:hover{text-decoration:underline}
+.topline{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.topline>div:first-child{flex:1 1 auto;min-width:0}
 @media(max-width:640px){header{padding:20px 16px 16px}main{padding:18px 16px}}
+</style>
+<style>
+/* Language toggle shared by the launcher and both tool pages. */
+.lang-switch{display:inline-flex;align-items:center;padding:3px;border:1px solid var(--line);border-radius:9px;background:var(--panel2)}
+.lang-switch button{background:transparent;border:1px solid transparent;color:var(--mut);opacity:.95;font:600 11px/1.2 ui-monospace,Consolas,monospace;text-transform:uppercase;letter-spacing:.04em;padding:3px 9px;border-radius:6px;cursor:pointer;min-width:34px;transition:color .15s,border-color .15s,box-shadow .15s,opacity .15s}
+.lang-switch button:hover{opacity:.85;color:var(--txt)}
+.lang-switch button[aria-pressed="true"],.lang-switch button.active{opacity:1;color:var(--txt);border-color:var(--acc);background:rgba(79,142,247,.14);box-shadow:0 0 0 2px rgba(79,142,247,.35)}
+.lang-switch button[aria-pressed="true"]:hover,.lang-switch button.active:hover{opacity:1}
+.lang-switch button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion: reduce){.lang-switch button{transition:none}}
 </style>
 </head>
 <body>
 <header>
   <div class="inner">
-    <h1>DocShuffler <span class="tag">client-side only · no upload · zero dependencies</span></h1>
-    <p>Two self-contained browser tools for inspecting and editing <code>.docx</code> metadata, revision history, and package structure. Everything runs locally inside your browser tab.</p>
+    <div class="topline">
+      <div>
+        <h1>DocShuffler <span class="tag" data-i18n="home.tagline">client-side only · no upload · zero dependencies</span></h1>
+        <p data-i18n-html="home.lead">Two self-contained browser tools for inspecting and editing <code>.docx</code> metadata, revision history, and package structure. Everything runs locally inside your browser tab.</p>
+      </div>
+      <div class="lang-switch" data-lang-switch role="group" aria-label="Language" data-i18n-aria-label="common.lang.group">
+        <button type="button" data-lang="en" aria-pressed="true">EN</button>
+        <button type="button" data-lang="ru" aria-pressed="false">RU</button>
+      </div>
+    </div>
   </div>
 </header>
 
@@ -51,34 +72,297 @@ footer a:hover{text-decoration:underline}
   <div class="cards">
     <section class="card">
       <div>
-        <h2>DOCX Metadata Editor &amp; Scrubber <span class="badge">Shuffler</span></h2>
-        <p>Edit core, extended and custom properties, adjust timestamps, accept tracked changes, restamp <code>w:rsid*</code> session history, clean pasted markup/chat leftovers, and rebuild the <code>.docx</code> ZIP package.</p>
+        <h2><span data-i18n="home.shuffler.title">DOCX Metadata Editor &amp; Scrubber</span> <span class="badge" data-i18n="home.shuffler.badge">Shuffler</span></h2>
+        <p data-i18n-html="home.shuffler.desc">Edit core, extended and custom properties, adjust timestamps, accept tracked changes, restamp <code>w:rsid*</code> session history, clean pasted markup/chat leftovers, and rebuild the <code>.docx</code> ZIP package.</p>
       </div>
       <div class="actions">
-        <a class="btn" href="./docx-shuffler.html">Open DocShuffler</a>
+        <a class="btn" href="./docx-shuffler.html" data-i18n="home.shuffler.open">Open DocShuffler</a>
         <span class="tag">docx-shuffler.html</span>
       </div>
     </section>
 
     <section class="card">
       <div>
-        <h2>DOCX Provenance Checker <span class="badge">Detector</span></h2>
-        <p>Run a battery of forensic checks on a <code>.docx</code> package to surface concrete signals about generator traces, rewritten edit history, style anomalies, and container metadata — without making automated verdicts.</p>
+        <h2><span data-i18n="home.detector.title">DOCX Provenance Checker</span> <span class="badge" data-i18n="home.detector.badge">Detector</span></h2>
+        <p data-i18n-html="home.detector.desc">Run a battery of forensic checks on a <code>.docx</code> package to surface concrete signals about generator traces, rewritten edit history, style anomalies, and container metadata — without making automated verdicts.</p>
       </div>
       <div class="actions">
-        <a class="btn ghost" href="./docx-detector.html">Open Provenance Checker</a>
+        <a class="btn ghost" href="./docx-detector.html" data-i18n="home.detector.open">Open Provenance Checker</a>
         <span class="tag">docx-detector.html</span>
       </div>
     </section>
   </div>
 
   <div class="note">
-    <b>Privacy &amp; offline use:</b> Neither tool uploads files or makes network requests. Each page is a single self-contained HTML file that can also be downloaded from <code>dist/</code> and opened straight from disk.
+    <b data-i18n="home.privacy.lead">Privacy &amp; offline use:</b> <span data-i18n-html="home.privacy.body">Neither tool uploads files or makes network requests. Each page is a single self-contained HTML file that can also be downloaded from <code>dist/</code> and opened straight from disk.</span>
   </div>
 </main>
 
 <footer>
   <a href="https://github.com/YarruCode/DocShuffler" target="_blank" rel="noopener">YarruCode/DocShuffler</a>
 </footer>
+<script>
+// Tiny translation engine shared by the pages: catalogs, {placeholder}
+// interpolation, plural forms via Intl.PluralRules, and DOM binding through
+// data-i18n* attributes. Works from file:// — localStorage is optional.
+"use strict";
+
+var I18N = (function () {
+  var STORAGE_KEY = "docshuffler.lang";
+  var SUPPORTED = ["en", "ru"];
+  var FALLBACK = "en";
+
+  var catalogs = {}; // lang -> { key: text }
+  var listeners = [];
+  var current = readStoredLang() || detectLang();
+  var initialized = false;
+
+  function has(obj, key) {
+    return Object.prototype.hasOwnProperty.call(obj, key);
+  }
+
+  // localStorage throws on file:// in some browsers and in private mode.
+  function readStoredLang() {
+    try {
+      var stored = localStorage.getItem(STORAGE_KEY);
+      return stored && SUPPORTED.indexOf(stored) !== -1 ? stored : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function writeStoredLang(lang) {
+    try {
+      localStorage.setItem(STORAGE_KEY, lang);
+    } catch (e) {
+      /* storage unavailable: the choice just does not survive a reload */
+    }
+  }
+
+  function detectLang() {
+    var first = (navigator.languages && navigator.languages[0]) || navigator.language || "";
+    return /^ru\b/i.test(first) ? "ru" : "en";
+  }
+
+  function lookup(lang, key) {
+    var catalog = catalogs[lang];
+    return catalog && has(catalog, key) ? catalog[key] : undefined;
+  }
+
+  function interpolate(text, vars) {
+    if (!vars) return String(text);
+    return String(text).replace(/\{(\w+)\}/g, function (match, name) {
+      return has(vars, name) ? String(vars[name]) : match;
+    });
+  }
+
+  function register(extension) {
+    if (!extension) return;
+    for (var lang in extension) {
+      if (!has(extension, lang)) continue;
+      var source = extension[lang] || {};
+      var target = catalogs[lang] || (catalogs[lang] = {});
+      for (var key in source) {
+        if (has(source, key)) target[key] = source[key];
+      }
+    }
+    // A catalog registered after startup (e.g. a lazy page module) still lands.
+    if (initialized) apply();
+  }
+
+  function t(key, vars) {
+    var text = lookup(current, key);
+    if (text === undefined) text = lookup(FALLBACK, key);
+    return text === undefined ? key : interpolate(text, vars);
+  }
+
+  // Exact lookup in one catalog only, no fallback: an untranslated key reads false.
+  function hasIn(lang, key) {
+    if (SUPPORTED.indexOf(lang) === -1) return false;
+    var text = lookup(lang, key);
+    return text !== undefined && text !== null && text !== "";
+  }
+
+  // Sorted keys registered for one language, no fallback. Unknown language
+  // yields an empty array, so a missing catalog is visible, not silently English.
+  function keys(lang) {
+    var catalog = catalogs[lang];
+    return catalog ? Object.keys(catalog).sort() : [];
+  }
+
+  // True when the language (or its fallback, as in t) has a non-empty value.
+  function hasKey(key) {
+    var text = lookup(current, key);
+    if (text === undefined) text = lookup(FALLBACK, key);
+    return text !== undefined && text !== null && text !== "";
+  }
+
+  function tp(key, n, vars) {
+    var category = "other";
+    try {
+      category = new Intl.PluralRules(current).select(Number(n) || 0);
+    } catch (e) {
+      /* no Intl.PluralRules: fall back to the "other" form */
+    }
+    var langs = current === FALLBACK ? [current] : [current, FALLBACK];
+    for (var i = 0; i < langs.length; i++) {
+      var text = lookup(langs[i], key + "." + category);
+      if (text === undefined) text = lookup(langs[i], key + ".other");
+      if (text !== undefined) return interpolate(text, vars);
+    }
+    return key;
+  }
+
+  // Locale-correct number: Russian prints "12,3", English "12.3".
+  function num(value, digits) {
+    try {
+      return new Intl.NumberFormat(current, {
+        minimumFractionDigits: digits,
+        maximumFractionDigits: digits,
+      }).format(Number(value));
+    } catch (e) {
+      return String(value);
+    }
+  }
+
+  function each(scope, selector, fn) {
+    var nodes = scope.querySelectorAll(selector);
+    for (var i = 0; i < nodes.length; i++) fn(nodes[i]);
+  }
+
+  function apply(root) {
+    var scope = root || document;
+    document.documentElement.lang = current;
+    each(scope, "[data-i18n]", function (el) {
+      el.textContent = t(el.getAttribute("data-i18n"));
+    });
+    each(scope, "[data-i18n-html]", function (el) {
+      el.innerHTML = t(el.getAttribute("data-i18n-html"));
+    });
+    each(scope, "[data-i18n-placeholder]", function (el) {
+      el.placeholder = t(el.getAttribute("data-i18n-placeholder"));
+    });
+    each(scope, "[data-i18n-title]", function (el) {
+      el.title = t(el.getAttribute("data-i18n-title"));
+    });
+    each(scope, "[data-i18n-aria-label]", function (el) {
+      el.setAttribute("aria-label", t(el.getAttribute("data-i18n-aria-label")));
+    });
+    each(scope, "[data-lang-switch]", function (group) {
+      var buttons = group.querySelectorAll("button[data-lang]");
+      for (var i = 0; i < buttons.length; i++) {
+        var active = buttons[i].getAttribute("data-lang") === current;
+        buttons[i].setAttribute("aria-pressed", active ? "true" : "false");
+        buttons[i].classList.toggle("active", active);
+      }
+    });
+  }
+
+  function setLang(lang) {
+    if (SUPPORTED.indexOf(lang) === -1) return;
+    current = lang;
+    writeStoredLang(lang);
+    apply();
+    document.dispatchEvent(new CustomEvent("docshuffler:lang", { detail: { lang: lang } }));
+    for (var i = 0; i < listeners.length; i++) {
+      try {
+        listeners[i](lang);
+      } catch (e) {
+        /* one broken subscriber must not break the switch */
+      }
+    }
+  }
+
+  function onChange(fn) {
+    if (typeof fn === "function") listeners.push(fn);
+  }
+
+  function onClick(event) {
+    var target = event.target;
+    var button =
+      target && target.closest ? target.closest("[data-lang-switch] button[data-lang]") : null;
+    if (button) setLang(button.getAttribute("data-lang"));
+  }
+
+  function init() {
+    if (initialized) return;
+    initialized = true;
+    document.addEventListener("click", onClick);
+    apply();
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init);
+  } else {
+    init();
+  }
+
+  return {
+    register: register,
+    t: t,
+    has: hasKey,
+    hasIn: hasIn,
+    keys: keys,
+    tp: tp,
+    num: num,
+    apply: apply,
+    setLang: setLang,
+    onChange: onChange,
+    init: init,
+    get lang() {
+      return current;
+    },
+  };
+})();
+
+window.I18N = I18N;
+</script>
+<script>
+// Launcher page catalog. Keys mirror the markup in src/index.html.
+"use strict";
+
+I18N.register({
+  en: {
+    "home.title": "DocShuffler — Offline DOCX Tools",
+    "home.tagline": "client-side only · no upload · zero dependencies",
+    "home.lead":
+      "Two self-contained browser tools for inspecting and editing <code>.docx</code> metadata, revision history, and package structure. Everything runs locally inside your browser tab.",
+    "home.shuffler.title": "DOCX Metadata Editor & Scrubber",
+    "home.shuffler.badge": "Shuffler",
+    "home.shuffler.desc":
+      "Edit core, extended and custom properties, adjust timestamps, accept tracked changes, restamp <code>w:rsid*</code> session history, clean pasted markup/chat leftovers, and rebuild the <code>.docx</code> ZIP package.",
+    "home.shuffler.open": "Open DocShuffler",
+    "home.detector.title": "DOCX Provenance Checker",
+    "home.detector.badge": "Detector",
+    "home.detector.desc":
+      "Run a battery of forensic checks on a <code>.docx</code> package to surface concrete signals about generator traces, rewritten edit history, style anomalies, and container metadata — without making automated verdicts.",
+    "home.detector.open": "Open Provenance Checker",
+    "home.privacy.lead": "Privacy & offline use:",
+    "home.privacy.body":
+      "Neither tool uploads files or makes network requests. Each page is a single self-contained HTML file that can also be downloaded from <code>dist/</code> and opened straight from disk.",
+    "common.lang.group": "Language",
+  },
+  ru: {
+    "home.title": "DocShuffler — офлайн-инструменты для DOCX",
+    "home.tagline": "только в браузере · без загрузки на сервер · без зависимостей",
+    "home.lead":
+      "Два самодостаточных инструмента для просмотра и правки метаданных <code>.docx</code>, истории изменений и структуры пакета. Всё выполняется локально в текущей вкладке браузера.",
+    "home.shuffler.title": "Редактор и очистка метаданных DOCX",
+    "home.shuffler.badge": "Shuffler",
+    "home.shuffler.desc":
+      "Правка основных, расширенных и пользовательских свойств, настройка меток времени, принятие отслеживаемых изменений, перештамповка истории сеансов <code>w:rsid*</code>, очистка вставленной разметки и следов чатов, а также пересборка ZIP-пакета <code>.docx</code>.",
+    "home.shuffler.open": "Открыть DocShuffler",
+    "home.detector.title": "Проверка происхождения DOCX",
+    "home.detector.badge": "Detector",
+    "home.detector.desc":
+      "Набор криминалистических проверок пакета <code>.docx</code> показывает конкретные признаки: следы генератора, переписанную историю правок, аномалии стилей и метаданные контейнера — без автоматических вердиктов.",
+    "home.detector.open": "Открыть проверку происхождения",
+    "home.privacy.lead": "Приватность и офлайн-работа:",
+    "home.privacy.body":
+      "Ни один инструмент не отправляет файлы и не обращается к сети. Каждая страница — отдельный самодостаточный HTML-файл: его можно скачать из <code>dist/</code> и открыть прямо с диска.",
+    "common.lang.group": "Язык",
+  },
+});
+</script>
 </body>
 </html>

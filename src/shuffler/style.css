@@ -1,18 +1,22 @@
 :root{
   --bg:#0e1116;--panel:#161a20;--panel2:#1c2128;--line:#272d37;--line2:#333a46;
+  --line3:#656d7b;
   --txt:#e7eaef;--mut:#8b93a3;--acc:#4f8ef7;--acc2:#3a72cc;
   --warn:#e7a33e;--ok:#4cc38a;--bad:#f06a6a;
 }
 *{box-sizing:border-box;margin:0;padding:0}
 body{background:var(--bg);color:var(--txt);font:14px/1.55 -apple-system,"Segoe UI",Roboto,Arial,sans-serif;min-height:100vh}
 header{padding:24px 28px 16px;border-bottom:1px solid var(--line)}
+.topline{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.topline>div:first-child{flex:1 1 auto;min-width:0}
+.topline .lang-switch{flex:none}
 header h1{font-size:19px;font-weight:650;letter-spacing:.15px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 header p{color:var(--mut);font-size:12.5px;margin-top:4px}
 main{max-width:1080px;margin:0 auto;padding:22px 28px 96px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin-bottom:16px}
 .card h2{font-size:12px;text-transform:uppercase;letter-spacing:1.1px;color:var(--mut);margin-bottom:14px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .card h2 .n{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:6px;background:var(--acc2);color:#fff;font-size:11px;letter-spacing:0;flex:none}
-#drop{border:1.5px dashed var(--line2);border-radius:12px;background:var(--panel);padding:36px 20px;text-align:center;cursor:pointer;transition:border-color .15s,background .15s}
+#drop{border:1.5px dashed var(--line3);border-radius:12px;background:var(--panel);padding:36px 20px;text-align:center;cursor:pointer;transition:border-color .15s,background .15s}
 #drop:hover,#drop:focus-visible,#drop.over{border-color:var(--acc);background:var(--panel2);outline:none}
 #drop .big{font-size:15px;font-weight:600}
 #drop .small{color:var(--mut);font-size:12.5px;margin-top:5px}
@@ -30,7 +34,7 @@ border-radius:8px;padding:8px 10px;font-size:13.5px;font-family:inherit;outline:
 .dtwrap input{flex:1;min-width:0}
 .btn{background:var(--acc2);color:#fff;border:1px solid transparent;border-radius:8px;padding:9px 16px;font-size:13.5px;
 font-weight:600;cursor:pointer;font-family:inherit;transition:background .12s,border-color .12s;white-space:nowrap}
-.btn:hover{background:var(--acc)}
+.btn:hover{background:#2f63b5}
 .btn:focus-visible{outline:none;box-shadow:0 0 0 3px rgba(79,142,247,.3)}
 .btn:disabled{opacity:.5;cursor:default}
 .btn.ghost{background:transparent;border-color:var(--line2);color:var(--txt)}
@@ -68,11 +72,15 @@ code{font:12px/1.4 ui-monospace,Consolas,monospace;background:#0b0e13;border:1px
 .chip.bad{border-color:rgba(240,106,106,.45);color:#f5b0b0}
 #report{margin-top:14px;border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--panel2);font-size:12.5px}
 #report h3{font-size:11px;text-transform:uppercase;letter-spacing:.8px;color:var(--mut);margin-bottom:8px;font-weight:600}
+#report .rhead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}
+#report .rhead h3{margin-bottom:0}
+#report .chgblock{margin-top:14px}
+#report .chgblock li b{text-align:right;overflow-wrap:anywhere}
 #report ul{list-style:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:5px 18px}
 #report li{display:flex;justify-content:space-between;gap:12px;border-bottom:1px dotted var(--line);padding-bottom:3px}
 #report li span{color:var(--mut)}
 #report li b{font-weight:600;font-variant-numeric:tabular-nums}
-.busy{position:fixed;inset:0;background:rgba(9,11,15,.55);display:flex;align-items:center;justify-content:center;z-index:40;font-size:13.5px;color:var(--txt);gap:10px}
+#busy{position:fixed;inset:0;background:rgba(9,11,15,.55);display:flex;align-items:center;justify-content:center;z-index:40;font-size:13.5px;color:var(--txt);gap:10px}
 .spin{width:16px;height:16px;border:2px solid var(--line2);border-top-color:var(--acc);border-radius:50%;animation:sp .7s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
 @media(max-width:640px){.grid{grid-template-columns:1fr}main{padding:16px 14px 96px}#bar{padding:12px 14px}header{padding:18px 14px 12px}td{padding:5px 4px}}

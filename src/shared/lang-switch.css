@@ -1,0 +1,8 @@
+/* Language toggle shared by the launcher and both tool pages. */
+.lang-switch{display:inline-flex;align-items:center;padding:3px;border:1px solid var(--line);border-radius:9px;background:var(--panel2)}
+.lang-switch button{background:transparent;border:1px solid transparent;color:var(--mut);opacity:.95;font:600 11px/1.2 ui-monospace,Consolas,monospace;text-transform:uppercase;letter-spacing:.04em;padding:3px 9px;border-radius:6px;cursor:pointer;min-width:34px;transition:color .15s,border-color .15s,box-shadow .15s,opacity .15s}
+.lang-switch button:hover{opacity:.85;color:var(--txt)}
+.lang-switch button[aria-pressed="true"],.lang-switch button.active{opacity:1;color:var(--txt);border-color:var(--acc);background:rgba(79,142,247,.14);box-shadow:0 0 0 2px rgba(79,142,247,.35)}
+.lang-switch button[aria-pressed="true"]:hover,.lang-switch button.active:hover{opacity:1}
+.lang-switch button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion: reduce){.lang-switch button{transition:none}}

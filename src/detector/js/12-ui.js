@@ -5,7 +5,15 @@ const $=s=>document.querySelector(s);
 let toastTimer=null;
 function toast(msg,isErr){
   const t=$('#toast'); t.textContent=msg; t.className=isErr?'show err':'show';
+  t.setAttribute('role', isErr ? 'alert' : 'status');
+  t.setAttribute('aria-live', isErr ? 'assertive' : 'polite');
   clearTimeout(toastTimer); toastTimer=setTimeout(()=>{t.className='';},isErr?9000:2600);
+}
+
+function fileInfoHtml(pkg){
+  return I18N.t('dt.file.file',{name:esc(pkg.fileName)})+
+    I18N.t('dt.file.size',{size:I18N.num(pkg.fileSize/1024,1)})+
+    I18N.t('dt.file.parts',{count:pkg.files.length});
 }
 
 function renderReport(pkg,findings){
@@ -13,20 +21,20 @@ function renderReport(pkg,findings){
   const counts={bad:0,warn:0,info:0,ok:0};
   findings.forEach(f=>counts[f.severity]++);
   $('#summary').innerHTML=
-    (counts.bad? `<span class="pill bad">${counts.bad} strong signal${counts.bad===1?'':'s'}</span>`:'')+
-    (counts.warn? `<span class="pill warn">${counts.warn} weaker signal${counts.warn===1?'':'s'}</span>`:'')+
-    (counts.info? `<span class="pill info">${counts.info} informational</span>`:'')+
-    (!findings.length? `<span class="pill ok">No signals found</span>`:'');
+    (counts.bad? `<span class="pill bad">${I18N.tp('dt.summary.bad',counts.bad,{count:counts.bad})}</span>`:'')+
+    (counts.warn? `<span class="pill warn">${I18N.tp('dt.summary.warn',counts.warn,{count:counts.warn})}</span>`:'')+
+    (counts.info? `<span class="pill info">${I18N.t('dt.summary.info',{count:counts.info})}</span>`:'')+
+    (!findings.length? `<span class="pill ok">${I18N.t('dt.summary.none')}</span>`:'');
 
   const groups=$('#groups'); groups.innerHTML='';
   if(!findings.length){
-    groups.innerHTML='<div class="note">Nothing in this battery of checks fired. That is useful context, not a clean bill: it only means this file did not trip these particular heuristics.</div>';
+    groups.innerHTML='<div class="note">'+esc(I18N.t('dt.empty'))+'</div>';
     return;
   }
   for(const f of findings){
     const el=document.createElement('div');
     el.className='finding';
-    el.innerHTML=`<div class="head"><span class="dot ${f.severity}"></span>${esc(f.label)}${f.heuristic?'<span class="heur">heuristic</span>':''}</div>`+
+    el.innerHTML=`<div class="head"><span class="dot ${f.severity}"></span>${esc(f.label)}${f.heuristic?'<span class="heur">'+esc(I18N.t('dt.heurBadge'))+'</span>':''}</div>`+
       `<div class="expl">${esc(f.explanation)}</div>`+
       (f.evidence?`<div class="evid">${esc(f.evidence)}</div>`:'');
     groups.appendChild(el);
@@ -34,46 +42,102 @@ function renderReport(pkg,findings){
 }
 
 function reportAsText(pkg,findings){
-  const lines=[`DOCX Provenance Checker — ${pkg.fileName}`,''];
+  const lines=[I18N.t('dt.report.head',{file:pkg.fileName}),''];
   for(const f of findings){
-    lines.push(`[${f.severity.toUpperCase()}${f.heuristic?'/heuristic':''}] ${f.label}`);
+    lines.push(I18N.t('dt.report.severity',{
+      severity:I18N.t('dt.sev.'+f.severity),
+      heur:f.heuristic?I18N.t('dt.report.heurSuffix'):'',
+      label:f.label
+    }));
     lines.push(f.explanation);
     if(f.evidence) lines.push('  '+f.evidence);
     lines.push('');
   }
-  lines.push('Signals for a conversation, not proof of misconduct.');
+  lines.push(I18N.t('dt.report.footer'));
   return lines.join('\n');
 }
 
 let lastPkg=null, lastFindings=null;
 
+function renderFileInfo(){
+  $('#fileInfo').innerHTML=lastPkg?fileInfoHtml(lastPkg):'';
+}
+
+function buildFindings(pkg){
+  return ALL_CHECKS.flatMap(fn=>{
+    try{ return fn(pkg); }catch(e){
+      return [finding('check-error','warn',{fn:fn.name,err:String(e&&e.message||e)})];
+    }
+  });
+}
+
+let busy=false;
 async function loadFile(file){
+  if(busy) return;
+  busy=true;
   try{
     const pkg=await buildPackage(file);
-    const findings=ALL_CHECKS.flatMap(fn=>{
-      try{ return fn(pkg); }catch(e){
-        return [finding('check-error','warn',`A check could not run (${fn.name})`,
-          'An unexpected error stopped this check, so its result is missing from this report. Do not read an absence of findings as a clean result.',String(e&&e.message||e))];
-      }
-    });
+    const findings=buildFindings(pkg);
     lastPkg=pkg; lastFindings=findings;
-    $('#fileInfo').innerHTML=
-      `<span>File: <b>${esc(file.name)}</b></span>`+
-      `<span>Size: <b>${(file.size/1024).toFixed(1)} KB</b></span>`+
-      `<span>Parts: <b>${pkg.files.length}</b></span>`;
+    renderFileInfo();
     renderReport(pkg,findings);
     $('#result').classList.remove('hidden');
     $('#drop').classList.add('hidden');
-    toast('Analyzed');
+    toast(I18N.t('dt.toast.analyzed'));
+    $('#summary').focus();
   }catch(e){
+    lastPkg=null; lastFindings=null;
+    $('#fileInfo').innerHTML='';
+    $('#result').classList.add('hidden');
+    $('#drop').classList.remove('hidden');
+    $('#picker').value='';
     toast(e.message||String(e),true);
+    $('#drop').focus();
+  }finally{
+    busy=false;
   }
+}
+
+// Fallback for pages opened from file://, where navigator.clipboard may be
+// missing or reject: copy through a hidden read-only textarea.
+function fallbackCopy(text){
+  try{
+    const ta=document.createElement('textarea');
+    ta.value=text;
+    ta.setAttribute('readonly','');
+    ta.style.position='fixed'; ta.style.opacity='0';
+    document.body.appendChild(ta);
+    ta.select();
+    const ok=document.execCommand('copy');
+    ta.remove();
+    return ok;
+  }catch(e){ return false; }
 }
 
 $('#copyBtn').onclick=async()=>{
   if(!lastPkg) return;
-  try{ await navigator.clipboard.writeText(reportAsText(lastPkg,lastFindings)); toast('Report copied'); }
-  catch(e){ toast('Could not copy: '+e.message,true); }
+  const text=reportAsText(lastPkg,lastFindings);
+  let ok=false, err='';
+  try{
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      try{ await navigator.clipboard.writeText(text); ok=true; }catch(e){ err=e.message; }
+    }
+    if(!ok) ok=fallbackCopy(text);
+  }catch(e){ ok=false; err=e.message; }
+  toast(I18N.t(ok?'dt.toast.copied':'dt.toast.copyFailed',{err}),!ok);
+};
+
+$('#downloadBtn').onclick=()=>{
+  if(!lastPkg) return;
+  const text=reportAsText(lastPkg,lastFindings);
+  const base=lastPkg.fileName.replace(/\.(docx|docm|dotx|dotm)$/i,'')||'report';
+  const url=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'}));
+  const a=document.createElement('a');
+  a.href=url; a.download=base+'-report.txt';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),6000);
 };
 
 $('#againBtn').onclick=()=>{
@@ -82,13 +146,24 @@ $('#againBtn').onclick=()=>{
   $('#result').classList.add('hidden');
   $('#drop').classList.remove('hidden');
 };
+
+// A language switch re-renders the findings: their label/explanation live in the
+// catalog, so the stored objects are rebuilt from the same package.
+I18N.onChange(()=>{
+  I18N.apply();
+  if(lastPkg&&lastFindings){
+    lastFindings=buildFindings(lastPkg);
+    renderFileInfo();
+    renderReport(lastPkg,lastFindings);
+  }
+});
 // a file dropped outside the drop zone must not make the browser open or download it
 ['dragover','drop'].forEach(ev=>window.addEventListener(ev,e=>e.preventDefault()));
 
 const drop=$('#drop'), picker=$('#picker');
 drop.onclick=()=>picker.click();
 drop.onkeydown=e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); picker.click(); } };
-picker.onchange=()=>{ if(picker.files[0]) loadFile(picker.files[0]); };
+picker.onchange=()=>{ const f=picker.files[0]; if(f) loadFile(f); picker.value=''; };
 ['dragenter','dragover'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add('over');}));
 ['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove('over');}));
 drop.addEventListener('drop',e=>{ const f=e.dataTransfer.files[0]; if(f) loadFile(f); });

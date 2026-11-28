@@ -12,7 +12,9 @@ html, src, dst = Path(args[0]).resolve().as_uri(), args[1], args[2]
 
 with sync_playwright() as p:
     browser = p.chromium.launch(channel="msedge", headless=True)
-    page = browser.new_page()
+    # Pin the UI language so report text is deterministic regardless of the host locale.
+    ctx = browser.new_context(locale="en-US")
+    page = ctx.new_page()
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.goto(html)
@@ -27,4 +29,10 @@ with sync_playwright() as p:
         page.click("#saveBtn")
     dl.value.save_as(dst)
     print("saved", dst, "errors:", errors)
+    ctx.close()
     browser.close()
+
+missing = not Path(dst).exists()
+if errors or missing:
+    print(f"FAIL: {len(errors)} page error(s), result missing={missing}")
+    sys.exit(1)

@@ -4,9 +4,11 @@
 // =====================================================================
 async function scrub(){
   if(!state.files.length||state.busy) return;
-  setBusy(true,'Laundering package…');
+  setBusy(true,'sh.busy.scrub');
   await tick();
   try{
+    // what the user changed by hand is captured before the run rewrites the form
+    const changes=metaChanges();
     const o=readOptions();
     // python-docx's default template carries this fixed date; a file that still
     // shows it was never saved by its author
@@ -133,63 +135,139 @@ async function scrub(){
       stats.rsidPool=rc.poolSize;
       stats.sessions=rc.slots;
     }
-    renderReport(stats,{created,anchor,revision,s});
+    renderReport(stats,{created,anchor,revision,s,changes,file:state.fileName});
     renderDiagnostics();
-    setStatus('Traces scrubbed — the package now looks like a Word save. Press Save.');
-    toast('Package scrubbed');
+    setStatus('sh.status.scrubbed');
+    toast(I18N.t('sh.toast.scrubbed'));
   }catch(e){
     toast(e.message||String(e),true);
   }finally{
     setBusy(false);
   }
 }
-function renderReport(s,meta){
-  const rows=[
-    ['tracked changes accepted',s.insertions+s.deletions+s.moves],
-    ['comments removed',s.comments],
-    ['format-change records',s.formatChanges],
-    ['paragraphs stamped with a session id',s.rsidParas],
-    ['sessions visible in text',s.sessions],
-    ['sessions listed in settings',s.rsidPool],
-    ['pictures renamed',s.pictures],
-    ['picture descriptions removed',s.alt],
-    ['bookmarks renamed',s.bookmarks],
-    ['special spaces replaced',s.spaces],
-    ['math minus replaced',s.minus],
-    ['markup lines unwrapped',s.markup],
-    ['chat leftovers stripped',s.chat],
-    ['embedded HTML chunks unwrapped',s.altChunks],
-    ['invisible characters removed',s.invisible],
-    ['paragraph styles unified',s.styleParas],
-    ['tables rebuilt',s.styleTables],
-    ['style names neutralised',s.stylesRenamed],
-    ['style ids renamed',s.styleIds],
-    ['tblLook markers fixed',s.tblLooks],
-    ['border colours fixed',s.borders],
-    ['needless xml:space removed',s.preserve],
-    ['formatting toggles fixed',s.toggles],
-    ['section properties added',s.sectPr],
-    ['parts added',s.added.length],
-    ['parts rewritten',s.parts],
-    ['XML declarations unified',s.decls],
-    ['stale parts unlinked',s.ctRemoved+s.relsRemoved],
-    ['tracking parameters dropped from links',s.links],
-    ['unknown property fields removed',s.coreFields],
-    ['revision',meta.revision],
-    ['words',meta.s.words],
-    ['editing time (min)',meta.s.totalTime]
+let lastReport=null;
+// a field counts as changed only when its value differs from the one read from
+// the file; the three date inputs keep their loaded value in dataset.orig too
+function metaChanges(){
+  const list=[];
+  const add=(el,key)=>{
+    if(!el) return;
+    const orig=el.dataset.orig||'';
+    if(el.value!==orig) list.push({k:key,old:orig,new:el.value});
+  };
+  for(const [id,,,labelKey] of CORE_FIELDS) add($('#f_'+id),labelKey);
+  for(const [id,,,labelKey] of APP_FIELDS) add($('#f_'+id),labelKey);
+  add($('#dt_created'),'sh.core.created');
+  add($('#dt_modified'),'sh.core.modified');
+  add($('#dt_printed'),'sh.core.printed');
+  return list;
+}
+const fmtVal=v=>(v==null||v==='')?'—':String(v);
+function counterRows(s,meta){
+  return [
+    ['sh.report.row.accepted',s.insertions+s.deletions+s.moves],
+    ['sh.report.row.comments',s.comments],
+    ['sh.report.row.formatChanges',s.formatChanges],
+    ['sh.report.row.rsidParas',s.rsidParas],
+    ['sh.report.row.sessionsText',s.sessions],
+    ['sh.report.row.sessionsSettings',s.rsidPool],
+    ['sh.report.row.pictures',s.pictures],
+    ['sh.report.row.alt',s.alt],
+    ['sh.report.row.bookmarks',s.bookmarks],
+    ['sh.report.row.spaces',s.spaces],
+    ['sh.report.row.minus',s.minus],
+    ['sh.report.row.markup',s.markup],
+    ['sh.report.row.chat',s.chat],
+    ['sh.report.row.altChunks',s.altChunks],
+    ['sh.report.row.invisible',s.invisible],
+    ['sh.report.row.styleParas',s.styleParas],
+    ['sh.report.row.styleTables',s.styleTables],
+    ['sh.report.row.stylesRenamed',s.stylesRenamed],
+    ['sh.report.row.styleIds',s.styleIds],
+    ['sh.report.row.tblLooks',s.tblLooks],
+    ['sh.report.row.borders',s.borders],
+    ['sh.report.row.preserve',s.preserve],
+    ['sh.report.row.toggles',s.toggles],
+    ['sh.report.row.sectPr',s.sectPr],
+    ['sh.report.row.partsAdded',s.added.length],
+    ['sh.report.row.parts',s.parts],
+    ['sh.report.row.decls',s.decls],
+    ['sh.report.row.stale',s.ctRemoved+s.relsRemoved],
+    ['sh.report.row.links',s.links],
+    ['sh.report.row.coreFields',s.coreFields],
+    ['sh.report.row.revision',meta.revision],
+    ['sh.report.row.words',meta.s.words],
+    ['sh.report.row.totalTime',meta.s.totalTime]
   ].filter(([,v])=>v);
+}
+function renderReport(s,meta){
+  lastReport={s,meta};
+  drawReport();
+}
+const CHANGES_CAP=12;
+function drawReport(){
+  if(!lastReport) return;
+  const {s,meta}=lastReport;
+  const T=(k,v)=>I18N.t(k,v);
+  const changes=meta.changes||[];
   const box=$('#report');
-  box.innerHTML=`<h3>Result</h3><ul>${
-    rows.map(([k,v])=>`<li><span>${esc(k)}</span><b>${v}</b></li>`).join('')
-  }${
-    s.removed.length?`<li><span>parts dropped</span><b>${s.removed.length}</b></li>`:''
-  }<li><span>created</span><b>${esc(toLocalInput(meta.created).replace('T',' '))}</b></li>`+
-  `<li><span>modified</span><b>${esc(toLocalInput(meta.anchor).replace('T',' '))}</b></li>`+
-  `</ul>`+
-  (s.removed.length?`<div class="note">Removed: ${s.removed.map(esc).join(', ')}</div>`:'')+
-  (s.added.length?`<div class="note">Added: ${s.added.map(esc).join(', ')}</div>`:'')+
-  (s.unparsed.length?`<div class="note">Could not parse: ${s.unparsed.map(esc).join(', ')}</div>`:'');
+  box.innerHTML=
+    `<div class="rhead"><h3>${esc(T('sh.report.h'))}</h3><button class="btn ghost sm" id="copyReport" type="button">${esc(T('sh.report.copy'))}</button></div>`+
+    `<ul>${counterRows(s,meta).map(([k,v])=>`<li><span>${esc(T(k))}</span><b>${v}</b></li>`).join('')}${
+      s.removed.length?`<li><span>${esc(T('sh.report.dropped'))}</span><b>${s.removed.length}</b></li>`:''
+    }<li><span>${esc(T('sh.report.created'))}</span><b>${esc(toLocalInput(meta.created).replace('T',' '))}</b></li>`+
+    `<li><span>${esc(T('sh.report.modified'))}</span><b>${esc(toLocalInput(meta.anchor).replace('T',' '))}</b></li>`+
+    `</ul>`+
+    `<div class="chgblock"><h3>${esc(T('sh.report.changesH'))}</h3>`+
+    (changes.length
+      ?`<ul>${changes.slice(0,CHANGES_CAP).map(c=>`<li><span>${esc(T(c.k))}</span><b>${esc(fmtVal(c.old))} → ${esc(fmtVal(c.new))}</b></li>`).join('')}${
+        changes.length>CHANGES_CAP?`<li><span>${esc(T('sh.report.changesMore',{n:changes.length-CHANGES_CAP}))}</span></li>`:''
+      }</ul>`
+      :`<div class="note">${esc(T('sh.report.noChanges'))}</div>`)+
+    `</div>`+
+    (s.removed.length?`<div class="note">${esc(I18N.t('sh.report.removed',{list:s.removed.join(', ')}))}</div>`:'')+
+    (s.added.length?`<div class="note">${esc(I18N.t('sh.report.added',{list:s.added.join(', ')}))}</div>`:'')+
+    (s.unparsed.length?`<div class="note">${esc(I18N.t('sh.report.unparsed',{list:s.unparsed.join(', ')}))}</div>`:'');
+  const copy=box.querySelector('#copyReport');
+  if(copy) copy.onclick=copyReport;
   box.classList.remove('hidden');
+}
+function reportText(){
+  const {s,meta}=lastReport;
+  const T=(k,v)=>I18N.t(k,v);
+  const lines=[T('sh.report.copyTitle',{name:meta.file||''})];
+  for(const [k,v] of counterRows(s,meta)) lines.push(`${T(k)}: ${v}`);
+  if(s.removed.length) lines.push(`${T('sh.report.dropped')}: ${s.removed.length}`);
+  for(const c of meta.changes||[]) lines.push(`${T(c.k)}: ${fmtVal(c.old)} → ${fmtVal(c.new)}`);
+  lines.push(`${T('sh.report.created')}: ${toLocalInput(meta.created).replace('T',' ')}`);
+  lines.push(`${T('sh.report.modified')}: ${toLocalInput(meta.anchor).replace('T',' ')}`);
+  return lines.join('\n');
+}
+function fallbackCopy(text){
+  try{
+    const ta=document.createElement('textarea');
+    ta.value=text;
+    ta.setAttribute('readonly','');
+    ta.style.position='fixed'; ta.style.opacity='0';
+    document.body.appendChild(ta);
+    ta.select();
+    const ok=document.execCommand('copy');
+    ta.remove();
+    return ok;
+  }catch(e){ return false; }
+}
+async function copyReport(){
+  if(!lastReport) return;
+  let ok=false;
+  try{
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      try{ await navigator.clipboard.writeText(reportText()); ok=true; }catch(e){ ok=false; }
+    }
+    if(!ok) ok=fallbackCopy(reportText());
+  }catch(e){ ok=false; }
+  toast(I18N.t(ok?'sh.toast.copied':'sh.toast.copyFailed'),!ok);
+}
+function rerenderReport(){
+  if(lastReport&&!$('#report').classList.contains('hidden')) drawReport();
 }
 

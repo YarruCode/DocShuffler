@@ -1,9 +1,10 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<script>try{var l=localStorage.getItem('docshuffler.lang');if(l!=='en'&&l!=='ru')l=navigator.language||'';document.documentElement.lang=/^ru\b/i.test(l)?'ru':'en'}catch(e){}</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>DocShuffler — Offline DOCX Tools</title>
+<title data-i18n="home.title">DocShuffler — Offline DOCX Tools</title>
 <style>
 :root{
   --bg:#0e1116;--panel:#161a20;--panel2:#1c2128;--line:#272d37;--line2:#333a46;
@@ -35,14 +36,25 @@ code{font:12px/1.4 ui-monospace,Consolas,monospace;background:#0b0e13;border:1px
 footer{padding:16px 28px;border-top:1px solid var(--line);color:var(--mut);font-size:12px;text-align:center}
 footer a{color:var(--acc);text-decoration:none}
 footer a:hover{text-decoration:underline}
+.topline{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.topline>div:first-child{flex:1 1 auto;min-width:0}
 @media(max-width:640px){header{padding:20px 16px 16px}main{padding:18px 16px}}
 </style>
+<link rel="stylesheet" href="./shared/lang-switch.css">
 </head>
 <body>
 <header>
   <div class="inner">
-    <h1>DocShuffler <span class="tag">client-side only · no upload · zero dependencies</span></h1>
-    <p>Two self-contained browser tools for inspecting and editing <code>.docx</code> metadata, revision history, and package structure. Everything runs locally inside your browser tab.</p>
+    <div class="topline">
+      <div>
+        <h1>DocShuffler <span class="tag" data-i18n="home.tagline">client-side only · no upload · zero dependencies</span></h1>
+        <p data-i18n-html="home.lead">Two self-contained browser tools for inspecting and editing <code>.docx</code> metadata, revision history, and package structure. Everything runs locally inside your browser tab.</p>
+      </div>
+      <div class="lang-switch" data-lang-switch role="group" aria-label="Language" data-i18n-aria-label="common.lang.group">
+        <button type="button" data-lang="en" aria-pressed="true">EN</button>
+        <button type="button" data-lang="ru" aria-pressed="false">RU</button>
+      </div>
+    </div>
   </div>
 </header>
 
@@ -50,34 +62,36 @@ footer a:hover{text-decoration:underline}
   <div class="cards">
     <section class="card">
       <div>
-        <h2>DOCX Metadata Editor &amp; Scrubber <span class="badge">Shuffler</span></h2>
-        <p>Edit core, extended and custom properties, adjust timestamps, accept tracked changes, restamp <code>w:rsid*</code> session history, clean pasted markup/chat leftovers, and rebuild the <code>.docx</code> ZIP package.</p>
+        <h2><span data-i18n="home.shuffler.title">DOCX Metadata Editor &amp; Scrubber</span> <span class="badge" data-i18n="home.shuffler.badge">Shuffler</span></h2>
+        <p data-i18n-html="home.shuffler.desc">Edit core, extended and custom properties, adjust timestamps, accept tracked changes, restamp <code>w:rsid*</code> session history, clean pasted markup/chat leftovers, and rebuild the <code>.docx</code> ZIP package.</p>
       </div>
       <div class="actions">
-        <a class="btn" href="./docx-shuffler.html">Open DocShuffler</a>
+        <a class="btn" href="./docx-shuffler.html" data-i18n="home.shuffler.open">Open DocShuffler</a>
         <span class="tag">docx-shuffler.html</span>
       </div>
     </section>
 
     <section class="card">
       <div>
-        <h2>DOCX Provenance Checker <span class="badge">Detector</span></h2>
-        <p>Run a battery of forensic checks on a <code>.docx</code> package to surface concrete signals about generator traces, rewritten edit history, style anomalies, and container metadata — without making automated verdicts.</p>
+        <h2><span data-i18n="home.detector.title">DOCX Provenance Checker</span> <span class="badge" data-i18n="home.detector.badge">Detector</span></h2>
+        <p data-i18n-html="home.detector.desc">Run a battery of forensic checks on a <code>.docx</code> package to surface concrete signals about generator traces, rewritten edit history, style anomalies, and container metadata — without making automated verdicts.</p>
       </div>
       <div class="actions">
-        <a class="btn ghost" href="./docx-detector.html">Open Provenance Checker</a>
+        <a class="btn ghost" href="./docx-detector.html" data-i18n="home.detector.open">Open Provenance Checker</a>
         <span class="tag">docx-detector.html</span>
       </div>
     </section>
   </div>
 
   <div class="note">
-    <b>Privacy &amp; offline use:</b> Neither tool uploads files or makes network requests. Each page is a single self-contained HTML file that can also be downloaded from <code>dist/</code> and opened straight from disk.
+    <b data-i18n="home.privacy.lead">Privacy &amp; offline use:</b> <span data-i18n-html="home.privacy.body">Neither tool uploads files or makes network requests. Each page is a single self-contained HTML file that can also be downloaded from <code>dist/</code> and opened straight from disk.</span>
   </div>
 </main>
 
 <footer>
   <a href="https://github.com/YarruCode/DocShuffler" target="_blank" rel="noopener">YarruCode/DocShuffler</a>
 </footer>
+<script src="./shared/i18n.js"></script>
+<script src="./shared/i18n-launcher.js"></script>
 </body>
 </html>

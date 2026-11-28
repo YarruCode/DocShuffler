@@ -4,14 +4,26 @@
 // =====================================================================
 async function loadFile(file){
   if(state.busy) return;
-  setBusy(true,'Reading package…');
+  setBusy(true,'sh.busy.load');
   try{
     await tick();
     const buf=await file.arrayBuffer();
+    if(buf.byteLength>120*1024*1024) throw new Error(I18N.t('sh.err.tooLarge'));
+    const reasons={
+      empty:'sh.err.emptyFile',
+      encrypted:'sh.err.encryptedFile',
+      ole:'sh.err.ole',
+      rtf:'sh.err.rtf',
+      mhtml:'sh.err.mhtml',
+      html:'sh.err.html',
+      pdf:'sh.err.pdf'
+    };
+    const kind=sniffKind(new Uint8Array(buf));
+    if(reasons[kind]) throw new Error(I18N.t(reasons[kind]));
     const files=await unzip(buf);
     const names=files.map(f=>f.name);
-    if(!names.includes('[Content_Types].xml')) throw new Error('Not a Word document — the package has no [Content_Types].xml.');
-    if(!names.includes('word/document.xml')) throw new Error('Not a .docx file — the package has no word/document.xml.');
+    if(!names.includes('[Content_Types].xml')) throw new Error(I18N.t('sh.err.noContentTypes'));
+    if(!names.includes('word/document.xml')) throw new Error(I18N.t('sh.err.noDocument'));
 
     // parse everything before touching the current document, so a bad file
     // cannot leave the editor in a half-replaced state
@@ -31,23 +43,31 @@ async function loadFile(file){
     state.customExisted=!!cust;
 
     fillForm();
-    $('#fileInfo').innerHTML=
-      `<span>File: <b>${esc(file.name)}</b></span>`+
-      `<span>Size: <b>${(file.size/1024).toFixed(1)} KB</b></span>`+
-      `<span>Parts: <b>${state.files.length}</b></span>`+
-      `<span>docProps: <b>${['core','app','custom'].filter(k=>findPart('docProps/'+k+'.xml')).join(', ')||'none'}</b></span>`;
+    renderFileInfo();
     $('#report').classList.add('hidden');
     $('#editor').classList.remove('hidden');
     $('#bar').classList.remove('hidden');
     $('#drop').classList.add('hidden');
     renderDiagnostics();
-    setStatus('Loaded. Edit the fields, scrub the history, then save.');
-    toast('File loaded');
+    setStatus('sh.load.status');
+    toast(I18N.t('sh.load.toast'));
   }catch(e){
     toast(e.message||String(e),true);
   }finally{
     setBusy(false);
   }
+}
+
+// built from state only, so a language switch can rebuild it in place
+function renderFileInfo(){
+  if(!state.files.length) return;
+  const lbl=k=>`<span data-i18n="${k}">${esc(I18N.t(k))}</span>`;
+  const docProps=['core','app','custom'].filter(k=>findPart('docProps/'+k+'.xml')).join(', ');
+  $('#fileInfo').innerHTML=
+    `<span>${lbl('sh.load.file')}: <b>${esc(state.fileName)}</b></span>`+
+    `<span>${I18N.t('sh.load.size',{size:I18N.num(state.origBuf.byteLength/1024,1)})}</span>`+
+    `<span>${lbl('sh.load.parts')}: <b>${state.files.length}</b></span>`+
+    `<span>${lbl('sh.load.docProps')}: <b>${docProps||lbl('sh.load.none')}</b></span>`;
 }
 
 function fillForm(){

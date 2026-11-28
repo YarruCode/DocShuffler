@@ -33,12 +33,41 @@ document.addEventListener('keydown',e=>{
 const drop=$('#drop'), picker=$('#picker');
 drop.onclick=()=>picker.click();
 drop.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); picker.click(); } });
-picker.onchange=()=>{ const f=picker.files[0]; if(f) loadFile(f); picker.value=''; };
+picker.onchange=()=>{ const f=picker.files[0]; if(f) openDropped(f,1); picker.value=''; };
 ['dragover','dragenter'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add('over');}));
 ['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove('over');}));
-drop.addEventListener('drop',e=>{
-  const f=[...e.dataTransfer.files].find(f=>/\.(docx|docm|dotx|dotm)$/i.test(f.name))||e.dataTransfer.files[0];
-  if(f) loadFile(f); else toast('Drop a .docx file',true);
-});
+
+// checkbox defaults are captured once, at load: a toggle is hand work too
+const OPT_DEFAULTS=new Map([...document.querySelectorAll('input[id^="opt"]')].map(el=>[el,el.checked]));
+
+// replacing a document that has hand edits needs a yes first
+function isDirty(){
+  if(document.querySelector('input.changed, #dt_created.changed, #dt_modified.changed, #dt_printed.changed')) return true;
+  for(const tr of document.querySelectorAll('#customRows tr:not(.emptyrow)')){
+    const n=tr.querySelector('.cpn'), v=tr.querySelector('.cpv');
+    if((n&&n.value.trim())||(v&&v.value)) return true;
+  }
+  for(const [el,def] of OPT_DEFAULTS) if(el.checked!==def) return true;
+  return false;
+}
+function canReplace(){
+  return !state.fileName||!isDirty()||confirm(I18N.t('sh.drop.replace'));
+}
+async function openDropped(file,count){
+  if(!file||state.busy) return;
+  if(!canReplace()) return;
+  await loadFile(file);
+  if(count>1&&state.fileName===file.name) toast(I18N.t('sh.drop.multi',{n:count}));
+}
 window.addEventListener('dragover',e=>e.preventDefault());
-window.addEventListener('drop',e=>e.preventDefault());
+// one loader for the whole page, so the zone and the window never load twice
+window.addEventListener('drop',e=>{
+  e.preventDefault();
+  drop.classList.remove('over');
+  const files=[...(e.dataTransfer?e.dataTransfer.files:[])];
+  const f=files.find(f=>/\.(docx|docm|dotx|dotm)$/i.test(f.name));
+  if(!f){ toast(I18N.t('sh.toast.dropWrong'),true); return; }
+  openDropped(f,files.length);
+});
+
+I18N.onChange(()=>{ I18N.apply(); if(state.files.length) renderFileInfo(); renderDiagnostics(); rerenderReport(); rerenderStatus(); rerenderBusy(); });

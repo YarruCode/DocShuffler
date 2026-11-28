@@ -56,7 +56,9 @@ def build(path, case):
 def scrub(src, dst):
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel="msedge", headless=True)
-        page = browser.new_page()
+        # Pin the UI language so report text is deterministic regardless of the host locale.
+        ctx = browser.new_context(locale="en-US")
+        page = ctx.new_page()
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.goto(SHUFFLER)
@@ -67,6 +69,7 @@ def scrub(src, dst):
         with page.expect_download(timeout=60000) as dl:
             page.click("#saveBtn")
         dl.value.save_as(dst)
+        ctx.close()
         browser.close()
     if errors:
         raise RuntimeError("page errors: " + "; ".join(errors))

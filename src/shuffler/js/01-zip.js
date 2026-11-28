@@ -18,29 +18,41 @@ async function unzip(buf){
   const dv=new DataView(buf);
   let eocd=-1;
   for(let i=buf.byteLength-22;i>=0;i--){ if(dv.getUint32(i,true)===0x06054b50){ eocd=i; break; } }
-  if(eocd<0) throw new Error('This file is not a DOCX package — no ZIP structure found.');
-  if(dv.getUint32(eocd+16,true)===0xFFFFFFFF) throw new Error('This package is too large to open in a browser (ZIP64).');
+  if(eocd<0) throw new Error(I18N.t('sh.err.zipNoStructure'));
+  if(dv.getUint32(eocd+16,true)===0xFFFFFFFF) throw new Error(I18N.t('sh.err.zip64'));
   const count=dv.getUint16(eocd+10,true);
   let cd=dv.getUint32(eocd+16,true);
   const dec=new TextDecoder();
   const files=[];
+  let unpacked=0;
   for(let i=0;i<count;i++){
-    if(dv.getUint32(cd,true)!==0x02014b50) throw new Error('The package is damaged (bad ZIP directory).');
+    if(cd+46>buf.byteLength) throw new Error(I18N.t('sh.err.zipDirectory'));
+    if(dv.getUint32(cd,true)!==0x02014b50) throw new Error(I18N.t('sh.err.zipDirectory'));
     const flags=dv.getUint16(cd+8,true);
     const method=dv.getUint16(cd+10,true);
     const rawTime=dv.getUint16(cd+12,true), rawDate=dv.getUint16(cd+14,true);
     const csize=dv.getUint32(cd+20,true);
     const nlen=dv.getUint16(cd+28,true), elen=dv.getUint16(cd+30,true), comlen=dv.getUint16(cd+32,true);
     const lho=dv.getUint32(cd+42,true);
+    if(cd+46+nlen+elen+comlen>buf.byteLength) throw new Error(I18N.t('sh.err.zipDirectory'));
+    if(csize===0xFFFFFFFF||dv.getUint32(cd+24,true)===0xFFFFFFFF||lho===0xFFFFFFFF)
+      throw new Error(I18N.t('sh.err.zip64'));
+    // a tiny package must not be allowed to inflate to gigabytes
+    unpacked+=dv.getUint32(cd+24,true);
+    if(unpacked>512*1024*1024) throw new Error(I18N.t('sh.err.expandsTooLarge'));
     const name=dec.decode(new Uint8Array(buf,cd+46,nlen));
-    if(flags&1) throw new Error('"'+name+'" is encrypted — password-protected files are not supported.');
+    if(flags&1) throw new Error(I18N.t('sh.err.encryptedPart',{name}));
+    if(lho+30>buf.byteLength) throw new Error(I18N.t('sh.err.zipDirectory'));
     const lnlen=dv.getUint16(lho+26,true), lelen=dv.getUint16(lho+28,true);
     const start=lho+30+lnlen+lelen;
+    if(start<0||start+csize>buf.byteLength) throw new Error(I18N.t('sh.err.zipDirectory'));
     const comp=new Uint8Array(buf,start,csize);
     let data;
     if(method===0) data=comp.slice();
     else if(method===8) data=await inflateRaw(comp);
-    else throw new Error('Unsupported compression in "'+name+'" (method '+method+').');
+    else throw new Error(I18N.t('sh.err.method',{name,method}));
+    if(crc32(data)!==dv.getUint32(cd+16,true))
+      throw new Error(I18N.t('sh.err.crc',{name}));
     files.push({name,data,rawTime,rawDate});
     cd+=46+nlen+elen+comlen;
   }
@@ -63,7 +75,8 @@ async function zip(files){
       const z=await deflateRaw(f.data);
       if(isText(f.name)||z.length<f.data.length){ body=z; method=8; }
     }
-    const flags=method===8?0x0006:0;
+    let flags=method===8?0x0006:0;
+    if(/[^\x00-\x7F]/.test(f.name)) flags|=0x0800;
     const lh=new DataView(new ArrayBuffer(30));
     lh.setUint32(0,0x04034b50,true); lh.setUint16(4,20,true); lh.setUint16(6,flags,true);
     lh.setUint16(8,method,true); lh.setUint16(10,WORD_RAW_TIME,true); lh.setUint16(12,WORD_RAW_DATE,true);

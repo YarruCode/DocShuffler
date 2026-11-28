@@ -14,8 +14,11 @@ files = args[1:]
 
 with sync_playwright() as p:
     browser = p.chromium.launch(channel="msedge", headless=True)
+    # Pin the UI language so report text is deterministic regardless of the host locale.
+    ctx = browser.new_context(locale="en-US")
+    failures = []
     for f in files:
-        page = browser.new_page()
+        page = ctx.new_page()
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.goto(html)
@@ -57,5 +60,13 @@ with sync_playwright() as p:
             page.screenshot(path=SHOT, full_page=True)
         if errors:
             print("   PAGE ERRORS:", errors)
+            failures.append(f"page errors in {Path(f).name}")
+        if res is None:
+            failures.append(f"no findings object for {Path(f).name}")
         page.close()
+    ctx.close()
     browser.close()
+
+if failures:
+    print("FAIL: " + "; ".join(failures))
+    sys.exit(1)

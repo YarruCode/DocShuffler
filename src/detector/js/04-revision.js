@@ -37,48 +37,49 @@ function checkRevisionPlausibility(pkg){
 
   const {paraCount,rsidSequence}=pkg;
   if(rsidAttrs.size===0){
-    out.push(finding('no-rsid',wordClaimSeverity(pkg),'No editing-session fingerprints anywhere in the document',
-      'Word stamps every paragraph/run it touches with a w:rsid* session id; Google Docs, LibreOffice and many other editors do not, so this only matters when the file names Word as its editor. In that case a body without any of them is consistent with a converter or script having written the XML directly.',
-      `w:rsid* attributes found: 0 (across all word/*.xml parts); Application: ${pkg.appDoc?(getVal(pkg.appDoc,NS.ep,'Application')||'(empty)'):'(no app.xml)'}`));
+    out.push(finding('no-rsid',wordClaimSeverity(pkg),{
+      app: pkg.appDoc?(getVal(pkg.appDoc,NS.ep,'Application')||'(empty)'):'(no app.xml)'
+    }));
   } else {
     if(paraCount>=8 && rsidSequence.length/paraCount<0.1){
-      out.push(finding('body-no-rsid',wordClaimSeverity(pkg),`${paraCount-rsidSequence.length} of ${paraCount} body paragraphs carry no session id`,
-        'Word stamps every paragraph it creates with the session (w:rsidR) in which it was typed. Session ids that exist only in template leftovers (styles, section settings), while the body paragraphs have none, are consistent with text written into the file by a program (python-docx and similar libraries never set this attribute). Editors other than Word (Google Docs, LibreOffice) also omit it, so this is only strong when the file names Word as its editor.',
-        `paragraphs with rsidR: ${rsidSequence.length} / ${paraCount}; distinct rsid values elsewhere in the package: ${rsidAttrs.size}; Application: ${pkg.appDoc?(getVal(pkg.appDoc,NS.ep,'Application')||'(empty)'):'(no app.xml)'}`));
+      out.push(finding('body-no-rsid',wordClaimSeverity(pkg),{
+        bare: paraCount-rsidSequence.length, total: paraCount, withRsid: rsidSequence.length,
+        distinct: rsidAttrs.size,
+        app: pkg.appDoc?(getVal(pkg.appDoc,NS.ep,'Application')||'(empty)'):'(no app.xml)'
+      }));
     }
     if(!isNaN(revision) && revision>0){
       const ratio=rsidAttrs.size/revision;
       if(ratio<0.15 && rsidAttrs.size<Math.max(4,revision*0.15)){
-        out.push(finding('rsid-revision-ratio','bad',`Only ${rsidAttrs.size} editing session(s) for ${revision} recorded saves`,
-          'cp:revision is incremented by Word on every save; genuine files accumulate a session id per sitting, so a wide gap between save count and distinct session ids suggests the saves were not real interactive Word sessions, or the session ids were rewritten afterwards.',
-          `distinct rsid values: ${rsidAttrs.size}, cp:revision: ${revision}`));
+        out.push(finding('rsid-revision-ratio','bad',{
+          sessions: rsidAttrs.size, revision, distinct: rsidAttrs.size
+        }));
       }
     }
     if(rsidTable.size===0){
-      out.push(finding('no-rsid-table','warn','word/settings.xml has no rsid table',
-        'Word keeps a running table of every session id it has ever used in settings.xml, in addition to stamping them on paragraphs. Text carrying session ids with no table listing them is inconsistent with how Word actually writes a file.',
-        `rsid values in text: ${rsidAttrs.size}, rsid values listed in settings.xml: 0`));
+      out.push(finding('no-rsid-table','warn',{distinct: rsidAttrs.size}));
     } else {
       const missing=[...pkg.rsidDoc].filter(v=>!rsidTable.has(v));
-      if(missing.length) out.push(finding('rsid-table-incomplete',(missing.length>=5&&missing.length/Math.max(1,pkg.rsidDoc.size)>=0.4)?'warn':'info',`${missing.length} session id(s) used in text but not listed in settings.xml`,
-        'Every session id Word stamps on text is also added to the settings.xml table; ids present in the body but absent from that table are a structural inconsistency.',
-        `missing from table: ${missing.slice(0,8).join(', ')}${missing.length>8?'…':''}`));
+      if(missing.length) out.push(finding('rsid-table-incomplete',(missing.length>=5&&missing.length/Math.max(1,pkg.rsidDoc.size)>=0.4)?'warn':'info',{
+        n: missing.length,
+        list: missing.slice(0,8).join(', ')+(missing.length>8?'…':'')
+      }));
     }
   }
 
   if(created&&modified&&created>modified){
-    out.push(finding('created-after-modified','warn','"Created" timestamp is after "Modified"',
-      'docProps/core.xml claims the file was last modified before it was created. Normal Word use does not produce this; it can result from dates being edited by hand or by software, or from a clock/timezone problem on the author\'s machine.',
-      `created: ${created.toISOString()}, modified: ${modified.toISOString()}`));
+    out.push(finding('created-after-modified','warn',{created: created.toISOString(), modified: modified.toISOString()}));
   }
   if(!isNaN(totalTime)&&!isNaN(words)&&words>300){
     const minutesPerThousandWords=totalTime/(words/1000);
-    if(totalTime<=1) out.push(finding('totaltime-near-zero','warn',`TotalTime is ${totalTime} minute(s) for a ${words}-word document`,
-      'app.xml TotalTime is Word\'s own running count of editing time across every session. A near-zero value on a substantial document can be consistent with content being pasted in one shot, but also with a file converted or re-saved by another program.',
-      `TotalTime: ${totalTime} min, Words: ${words}`));
-    else if(minutesPerThousandWords<2) out.push(finding('totaltime-low','warn',`Only ~${minutesPerThousandWords.toFixed(1)} editing minute(s) per 1,000 words`,
-      'This is on the low end for composing original text; it can reflect large blocks being pasted in, but also text written elsewhere and brought into Word.',
-      `TotalTime: ${totalTime} min, Words: ${words}`));
+    if(totalTime<=1) out.push(finding('totaltime-near-zero','warn',{total: totalTime, words}));
+    else if(minutesPerThousandWords<2){
+      // the label prints the rate as text, so localise the decimal separator here
+      const rate=minutesPerThousandWords.toFixed(1);
+      out.push(finding('totaltime-low','warn',{
+        rate: I18N.lang==='ru'?rate.replace('.',','):rate, total: totalTime, words
+      }));
+    }
   }
   return out;
 }
@@ -89,9 +90,7 @@ function checkTrackChangesAndRuns(pkg){
   if(a.trackChanges===false && a.ins===0 && a.del===0 && a.comments===0 && pkg.rsidAttrs.size>0){
     const revision=pkg.coreDoc?parseInt(getVal(pkg.coreDoc,NS.cp,'revision'),10):NaN;
     if(!isNaN(revision)&&revision>5){
-      out.push(finding('no-trace-high-revision','info',`No tracked changes or comments survive, despite ${revision} recorded saves`,
-        'Not unusual on its own (many people never turn on Track Changes), but combined with other findings here it is also exactly what accepting-and-stripping tracked changes produces.',
-        `revision: ${revision}, tracked ins/del/comments: 0`,true));
+      out.push(finding('no-trace-high-revision','info',{revision},true));
     }
   }
   return out;

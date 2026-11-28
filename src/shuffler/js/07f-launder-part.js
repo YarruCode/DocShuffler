@@ -40,7 +40,12 @@ function readOptions(){
     markup:$('#optMarkup').checked,
     chat:$('#optChat').checked,
     stats:$('#optStats').checked,
-    author:'user'
+    author:(()=>{
+      const c=$('#f_creator').value.trim(), l=$('#f_lastModBy').value.trim();
+      if(c&&!GEN_APP_RE.test(c)) return c;
+      if(l&&!GEN_APP_RE.test(l)) return l;
+      return '';
+    })()
   };
 }
 

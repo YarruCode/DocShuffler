@@ -16,9 +16,11 @@ dump = "--dump" in sys.argv
 lines = []
 with sync_playwright() as p:
     browser = p.chromium.launch(channel="msedge", headless=True)
+    # Pin the UI language so report text is deterministic regardless of the host locale.
+    ctx = browser.new_context(locale="en-US")
     for f in sorted(folder.glob("*.docx")):
         label = "SCRUBBED" if f.name.startswith(SCRUBBED_PREFIX) else "plain"
-        page = browser.new_page()
+        page = ctx.new_page()
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.goto(html)
@@ -52,6 +54,7 @@ with sync_playwright() as p:
         if errors:
             lines.append(f"   PAGE ERRORS: {errors}")
         page.close()
+    ctx.close()
     browser.close()
 report.write_text("\n".join(lines), encoding="utf-8")
 print("written", report, len(lines), "lines")

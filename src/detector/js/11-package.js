@@ -2,41 +2,28 @@
 // 5. Package model — gather everything the checks need, once
 // =====================================================================
 // A file that is not a ZIP at all: say what it really is (exports from web pages/report tools are often renamed to .docx)
-function containsUtf16(u8,str){
-  const pat=[]; for(const ch of str){ pat.push(ch.charCodeAt(0)&0xFF,ch.charCodeAt(0)>>8); }
-  for(let i=0;i+pat.length<=u8.length;i++){
-    if(u8[i]!==pat[0]) continue;
-    let ok=true; for(let j=1;j<pat.length;j++) if(u8[i+j]!==pat[j]){ ok=false; break; }
-    if(ok) return true;
+function sniffNotZip(kind){
+  switch(kind){
+    case 'empty': return I18N.t('dt.err.empty');
+    case 'encrypted': return I18N.t('dt.err.encrypted');
+    case 'ole': return I18N.t('dt.err.ole');
+    case 'rtf': return I18N.t('dt.err.rtf');
+    case 'mhtml': return I18N.t('dt.err.mhtml');
+    case 'html': return I18N.t('dt.err.html');
+    case 'pdf': return I18N.t('dt.err.pdf');
+    default: return null;
   }
-  return false;
-}
-function sniffNotZip(buf){
-  const u=new Uint8Array(buf,0,Math.min(buf.byteLength,512));
-  if(!u.length) return 'The file is empty.';
-  if(u[0]===0x50&&u[1]===0x4b) return null;
-  if(u[0]===0xD0&&u[1]===0xCF&&u[2]===0x11&&u[3]===0xE0){
-    // Word stores a password-protected .docx in the same OLE2 container as an old .doc
-    if(containsUtf16(new Uint8Array(buf),'EncryptedPackage')) return 'This .docx is password-protected (encrypted); password-protected files are not supported.';
-    return 'Not a .docx: this is an old binary Word document (.doc, OLE2 format) saved under a .docx name. Open it in Word to see where it came from.';
-  }
-  const head=new TextDecoder('utf-8').decode(u).replace(/^﻿/,'').trimStart();
-  if(/^\{\\rtf/i.test(head)) return 'Not a .docx: this is an RTF document saved under a .docx name (typical for exports from reporting tools).';
-  if(/^MIME-Version:/i.test(head)||(/^(?:From|Subject|Date|Content-Type):/i.test(head)&&/multipart\/related/i.test(head)))
-    return 'Not a .docx: this is an MHTML web archive (.mht) saved under a .docx name (typical for "Save as web page" and some export tools).';
-  if(/^<!doctype html|^<html|^<\?xml[\s\S]{0,300}<html/i.test(head)) return 'Not a .docx: this is an HTML page saved under a .docx name (typical for web exports and some converters).';
-  if(/^%PDF-/.test(head)) return 'Not a .docx: this is a PDF saved under a .docx name.';
-  return null;
 }
 
 async function buildPackage(file){
   const buf=await file.arrayBuffer();
-  const notZip=sniffNotZip(buf);
+  if(buf.byteLength>120*1024*1024) throw new Error(I18N.t('dt.err.tooLarge'));
+  const notZip=sniffNotZip(sniffKind(new Uint8Array(buf)));
   if(notZip) throw new Error(notZip);
   const files=await unzip(buf);
   const names=files.map(f=>f.name);
-  if(!names.includes('[Content_Types].xml')) throw new Error('Not a Word document — no [Content_Types].xml.');
-  if(!names.includes('word/document.xml')) throw new Error('Not a .docx file — no word/document.xml.');
+  if(!names.includes('[Content_Types].xml')) throw new Error(I18N.t('dt.err.noContentTypes'));
+  if(!names.includes('word/document.xml')) throw new Error(I18N.t('dt.err.noDocument'));
   const docHead=dec.decode(files.find(f=>f.name==='word/document.xml').data.subarray(0,4000));
   const strict=/purl\.oclc\.org\/ooxml\/wordprocessingml\/main/.test(docHead);
   W_NS=strict?W_STRICT:W_TRANSITIONAL;

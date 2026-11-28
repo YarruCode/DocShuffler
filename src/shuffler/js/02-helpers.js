@@ -21,30 +21,30 @@ const NS={
 const PREFIX_HINT={[NS.cp]:'cp',[NS.dc]:'dc',[NS.dcterms]:'dcterms',[NS.xsi]:'xsi',[NS.ep]:'',[NS.vt]:'vt',[NS.cust]:'',[NS.rel]:'',[NS.ct]:''};
 
 const CORE_FIELDS=[
-  ['title','dc','title','Title'],
-  ['subject','dc','subject','Subject'],
-  ['creator','dc','creator','Creator (author)'],
-  ['keywords','cp','keywords','Keywords'],
-  ['description','dc','description','Description'],
-  ['lastModBy','cp','lastModifiedBy','Last modified by'],
-  ['revision','cp','revision','Revision'],
-  ['category','cp','category','Category'],
-  ['contentStatus','cp','contentStatus','Content status'],
-  ['language','dc','language','Language'],
-  ['identifier','dc','identifier','Identifier']
+  ['title','dc','title','sh.field.title'],
+  ['subject','dc','subject','sh.field.subject'],
+  ['creator','dc','creator','sh.field.creator'],
+  ['keywords','cp','keywords','sh.field.keywords'],
+  ['description','dc','description','sh.field.description'],
+  ['lastModBy','cp','lastModifiedBy','sh.field.lastModBy'],
+  ['revision','cp','revision','sh.field.revision'],
+  ['category','cp','category','sh.field.category'],
+  ['contentStatus','cp','contentStatus','sh.field.contentStatus'],
+  ['language','dc','language','sh.field.language'],
+  ['identifier','dc','identifier','sh.field.identifier']
 ];
 const APP_FIELDS=[
-  ['application','ep','Application','Application'],
-  ['appVersion','ep','AppVersion','App version'],
-  ['company','ep','Company','Company'],
-  ['manager','ep','Manager','Manager'],
-  ['totalTime','ep','TotalTime','Total editing time (min)'],
-  ['pages','ep','Pages','Pages'],
-  ['words','ep','Words','Words'],
-  ['chars','ep','Characters','Characters'],
-  ['charsSp','ep','CharactersWithSpaces','Characters (with spaces)'],
-  ['lines','ep','Lines','Lines'],
-  ['paras','ep','Paragraphs','Paragraphs']
+  ['application','ep','Application','sh.field.application'],
+  ['appVersion','ep','AppVersion','sh.field.appVersion'],
+  ['company','ep','Company','sh.field.company'],
+  ['manager','ep','Manager','sh.field.manager'],
+  ['totalTime','ep','TotalTime','sh.field.totalTime'],
+  ['pages','ep','Pages','sh.field.pages'],
+  ['words','ep','Words','sh.field.words'],
+  ['chars','ep','Characters','sh.field.chars'],
+  ['charsSp','ep','CharactersWithSpaces','sh.field.charsSp'],
+  ['lines','ep','Lines','sh.field.lines'],
+  ['paras','ep','Paragraphs','sh.field.paras']
 ];
 const APP_NUMERIC=new Set(['totalTime','pages','words','chars','charsSp','lines','paras']);
 
@@ -138,7 +138,7 @@ function parseChecked(txt,name){
   const d=parseXml(txt);
   const root=d.documentElement;
   if(!root||root.localName==='parsererror'||d.getElementsByTagName('parsererror').length)
-    throw new Error(name+' is not valid XML.');
+    throw new Error(I18N.t('sh.err.invalidXml',{name}));
   return d;
 }
 function declaredPrefix(doc,ns){
@@ -186,12 +186,24 @@ function toast(msg,isErr){
   clearTimeout(toastTimer);
   toastTimer=setTimeout(()=>{t.className='';},isErr?5000:2600);
 }
-function setBusy(on,text){
+let busyKey='sh.busy.working';
+function setBusy(on,key){
   state.busy=!!on;
   const b=$('#busy');
-  if(on){ $('#busyText').textContent=text||'Working…'; b.classList.remove('hidden'); }
+  if(on){
+    busyKey=key||'sh.busy.working';
+    $('#busyText').textContent=I18N.t(busyKey);
+    b.classList.remove('hidden');
+  }
   else b.classList.add('hidden');
   document.querySelectorAll('#bar button,#scrubBtn,#addProp').forEach(el=>{ el.disabled=!!on; });
 }
-const setStatus=t=>{ $('#status').textContent=t; };
+function rerenderBusy(){ if(state.busy) $('#busyText').textContent=I18N.t(busyKey); }
+let statusKey='sh.status.ready', statusVars={};
+function setStatus(key,vars){
+  statusKey=key;
+  statusVars=vars||{};
+  $('#status').textContent=I18N.t(statusKey,statusVars);
+}
+function rerenderStatus(){ $('#status').textContent=I18N.t(statusKey,statusVars); }
 

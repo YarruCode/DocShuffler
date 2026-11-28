@@ -9,7 +9,7 @@
 //
 // No dependencies on purpose: the tools stay openable straight from disk and
 // the build stays auditable.
-import { readFileSync, writeFileSync, mkdirSync, watch } from "node:fs";
+import { readFileSync, writeFileSync, mkdirSync, readdirSync, unlinkSync, watch } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -26,6 +26,8 @@ const BANNER =
 
 const read = (path) => readFileSync(path, "utf8").replace(/\r\n/g, "\n");
 const block = (text) => text.replace(/[ \t]*\n+$/, "") + "\n";
+// Remote tags are left untouched for the guard below to reject with a clear message.
+const isRemote = (ref) => /^(?:https?:)?\/\//.test(ref);
 
 function bundle(tool) {
   const dir = join(ROOT, tool.dir);
@@ -33,11 +35,13 @@ function bundle(tool) {
   let html = read(join(dir, "index.html"));
 
   html = html.replace(/[ \t]*<link rel="stylesheet" href="([^"]+)">\n/g, (_m, href) => {
+    if (isRemote(href)) return _m;
     const file = join(dir, href);
     assets.push(href);
     return `<style>\n${block(read(file))}</style>\n`;
   });
   html = html.replace(/[ \t]*<script src="([^"]+)"><\/script>\n/g, (_m, src) => {
+    if (isRemote(src)) return _m;
     const file = join(dir, src);
     assets.push(src);
     return `<script>\n${block(read(file))}</script>\n`;
@@ -49,9 +53,41 @@ function bundle(tool) {
   if (leftover) {
     throw new Error(`${tool.name}: unresolved local reference ${leftover[0]} in the bundle`);
   }
+
+  // The bundle promises "no upload, no libraries": a <script src> or <link href>
+  // left pointing at a URL would make the page fetch code or styles on load.
+  // Plain <a href="https://…"> links stay allowed.
+  const remote = html.match(/<(?:script|link)\b[^>]*?\b(?:src|href)="((?:https?:)?\/\/[^"]*)"/g);
+  if (remote) {
+    throw new Error(`${tool.name}: remote asset reference ${remote[0]} — bundles must not load code or styles`);
+  }
+
+  // An inlined stylesheet can still pull remote resources through url(...) or
+  // an inline style attribute, and <img>/<iframe>/<source>/<video>/<audio> src
+  // is not covered by the script/link rule above. Plain <a href="https://…">
+  // navigation links stay allowed.
+  const remoteUrl = html.match(/url\(\s*['"]?(?:https?:)?\/\/[^)"']*/i);
+  if (remoteUrl) {
+    throw new Error(`${tool.name}: remote asset reference ${remoteUrl[0]} — bundles must not load code or styles`);
+  }
+  const remoteSrc = html.match(/<[a-z][^>]*?\bsrc="(?:https?:)?\/\/[^"]*"/i);
+  if (remoteSrc) {
+    throw new Error(`${tool.name}: remote asset reference ${remoteSrc[0]} — bundles must not load code or styles`);
+  }
+
   const banner = BANNER.replace("%DIR%", tool.dir + "/");
   html = html.replace(/^(<!DOCTYPE html>\n)/i, `$1${banner}`);
   return { html: html.replace(/\n/g, "\n"), assets, bytes: Buffer.byteLength(html) };
+}
+
+function extraOutputs() {
+  const produced = new Set(TOOLS.map((tool) => `${tool.name}.html`));
+  try {
+    return readdirSync(OUT_DIR).filter((f) => f.endsWith(".html") && !produced.has(f));
+  } catch (err) {
+    if (err.code === "ENOENT") return [];
+    throw err;
+  }
 }
 
 function build({ check }) {
@@ -77,6 +113,19 @@ function build({ check }) {
     } else {
       writeFileSync(out, html, "utf8");
       rows.push(`${tool.name}: dist/${tool.name}.html (${assets.length} assets, ${(bytes / 1024).toFixed(1)} kB)`);
+    }
+  }
+  for (const name of extraOutputs()) {
+    if (check) {
+      stale = true;
+      rows.push(`${name}: STALE EXTRA OUTPUT`);
+    } else {
+      try {
+        unlinkSync(join(OUT_DIR, name));
+        rows.push(`${name}: removed stale output`);
+      } catch (err) {
+        if (err.code !== "ENOENT") throw err;
+      }
     }
   }
   console.log(rows.join("\n"));

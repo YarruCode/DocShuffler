@@ -2,25 +2,30 @@
 <!-- Built by scripts/build.mjs from src/shuffler/ — edit the sources there, not this file. -->
 <html lang="en">
 <head>
+<script>try{var l=localStorage.getItem('docshuffler.lang');if(l!=='en'&&l!=='ru')l=navigator.language||'';document.documentElement.lang=/^ru\b/i.test(l)?'ru':'en'}catch(e){}</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>DOCX Metadata Editor</title>
+<title data-i18n="sh.title">DOCX Metadata Editor</title>
 <style>
 :root{
   --bg:#0e1116;--panel:#161a20;--panel2:#1c2128;--line:#272d37;--line2:#333a46;
+  --line3:#656d7b;
   --txt:#e7eaef;--mut:#8b93a3;--acc:#4f8ef7;--acc2:#3a72cc;
   --warn:#e7a33e;--ok:#4cc38a;--bad:#f06a6a;
 }
 *{box-sizing:border-box;margin:0;padding:0}
 body{background:var(--bg);color:var(--txt);font:14px/1.55 -apple-system,"Segoe UI",Roboto,Arial,sans-serif;min-height:100vh}
 header{padding:24px 28px 16px;border-bottom:1px solid var(--line)}
+.topline{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.topline>div:first-child{flex:1 1 auto;min-width:0}
+.topline .lang-switch{flex:none}
 header h1{font-size:19px;font-weight:650;letter-spacing:.15px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 header p{color:var(--mut);font-size:12.5px;margin-top:4px}
 main{max-width:1080px;margin:0 auto;padding:22px 28px 96px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin-bottom:16px}
 .card h2{font-size:12px;text-transform:uppercase;letter-spacing:1.1px;color:var(--mut);margin-bottom:14px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .card h2 .n{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:6px;background:var(--acc2);color:#fff;font-size:11px;letter-spacing:0;flex:none}
-#drop{border:1.5px dashed var(--line2);border-radius:12px;background:var(--panel);padding:36px 20px;text-align:center;cursor:pointer;transition:border-color .15s,background .15s}
+#drop{border:1.5px dashed var(--line3);border-radius:12px;background:var(--panel);padding:36px 20px;text-align:center;cursor:pointer;transition:border-color .15s,background .15s}
 #drop:hover,#drop:focus-visible,#drop.over{border-color:var(--acc);background:var(--panel2);outline:none}
 #drop .big{font-size:15px;font-weight:600}
 #drop .small{color:var(--mut);font-size:12.5px;margin-top:5px}
@@ -38,7 +43,7 @@ border-radius:8px;padding:8px 10px;font-size:13.5px;font-family:inherit;outline:
 .dtwrap input{flex:1;min-width:0}
 .btn{background:var(--acc2);color:#fff;border:1px solid transparent;border-radius:8px;padding:9px 16px;font-size:13.5px;
 font-weight:600;cursor:pointer;font-family:inherit;transition:background .12s,border-color .12s;white-space:nowrap}
-.btn:hover{background:var(--acc)}
+.btn:hover{background:#2f63b5}
 .btn:focus-visible{outline:none;box-shadow:0 0 0 3px rgba(79,142,247,.3)}
 .btn:disabled{opacity:.5;cursor:default}
 .btn.ghost{background:transparent;border-color:var(--line2);color:var(--txt)}
@@ -76,27 +81,49 @@ code{font:12px/1.4 ui-monospace,Consolas,monospace;background:#0b0e13;border:1px
 .chip.bad{border-color:rgba(240,106,106,.45);color:#f5b0b0}
 #report{margin-top:14px;border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--panel2);font-size:12.5px}
 #report h3{font-size:11px;text-transform:uppercase;letter-spacing:.8px;color:var(--mut);margin-bottom:8px;font-weight:600}
+#report .rhead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}
+#report .rhead h3{margin-bottom:0}
+#report .chgblock{margin-top:14px}
+#report .chgblock li b{text-align:right;overflow-wrap:anywhere}
 #report ul{list-style:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:5px 18px}
 #report li{display:flex;justify-content:space-between;gap:12px;border-bottom:1px dotted var(--line);padding-bottom:3px}
 #report li span{color:var(--mut)}
 #report li b{font-weight:600;font-variant-numeric:tabular-nums}
-.busy{position:fixed;inset:0;background:rgba(9,11,15,.55);display:flex;align-items:center;justify-content:center;z-index:40;font-size:13.5px;color:var(--txt);gap:10px}
+#busy{position:fixed;inset:0;background:rgba(9,11,15,.55);display:flex;align-items:center;justify-content:center;z-index:40;font-size:13.5px;color:var(--txt);gap:10px}
 .spin{width:16px;height:16px;border:2px solid var(--line2);border-top-color:var(--acc);border-radius:50%;animation:sp .7s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
 @media(max-width:640px){.grid{grid-template-columns:1fr}main{padding:16px 14px 96px}#bar{padding:12px 14px}header{padding:18px 14px 12px}td{padding:5px 4px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
+<style>
+/* Language toggle shared by the launcher and both tool pages. */
+.lang-switch{display:inline-flex;align-items:center;padding:3px;border:1px solid var(--line);border-radius:9px;background:var(--panel2)}
+.lang-switch button{background:transparent;border:1px solid transparent;color:var(--mut);opacity:.95;font:600 11px/1.2 ui-monospace,Consolas,monospace;text-transform:uppercase;letter-spacing:.04em;padding:3px 9px;border-radius:6px;cursor:pointer;min-width:34px;transition:color .15s,border-color .15s,box-shadow .15s,opacity .15s}
+.lang-switch button:hover{opacity:.85;color:var(--txt)}
+.lang-switch button[aria-pressed="true"],.lang-switch button.active{opacity:1;color:var(--txt);border-color:var(--acc);background:rgba(79,142,247,.14);box-shadow:0 0 0 2px rgba(79,142,247,.35)}
+.lang-switch button[aria-pressed="true"]:hover,.lang-switch button.active:hover{opacity:1}
+.lang-switch button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion: reduce){.lang-switch button{transition:none}}
+</style>
 </head>
 <body>
 <header>
-  <h1>DOCX Metadata Editor <span class="tag">local · no upload · no libraries</span></h1>
-  <p>Edit core, extended and custom properties, timestamps and edit history of a .docx — entirely in this tab.</p>
+  <div class="topline">
+    <div>
+      <h1><span data-i18n="sh.title">DOCX Metadata Editor</span> <span class="tag" data-i18n="sh.tag">local · no upload · no libraries</span></h1>
+      <p data-i18n="sh.lead">Edit core, extended and custom properties, timestamps and edit history of a .docx — entirely in this tab.</p>
+    </div>
+    <div class="lang-switch" data-lang-switch role="group" aria-label="Language" data-i18n-aria-label="sh.lang.group">
+      <button type="button" data-lang="en" aria-pressed="true">EN</button>
+      <button type="button" data-lang="ru" aria-pressed="false">RU</button>
+    </div>
+  </div>
 </header>
 
 <main>
-  <div id="drop" role="button" tabindex="0" aria-label="Choose a DOCX file">
-    <div class="big">Drop a .docx file here</div>
-    <div class="small">or click to browse — the file never leaves your machine</div>
+  <div id="drop" role="button" tabindex="0">
+    <div class="big" data-i18n="sh.drop.big">Drop a .docx file here</div>
+    <div class="small" data-i18n="sh.drop.small">or click to browse — the file never leaves your machine</div>
     <input type="file" id="picker" accept=".docx,.docm,.dotx,.dotm,application/vnd.openxmlformats-officedocument.wordprocessingml.document" class="hidden">
   </div>
 
@@ -107,88 +134,829 @@ code{font:12px/1.4 ui-monospace,Consolas,monospace;background:#0b0e13;border:1px
     </div>
 
     <div class="card">
-      <h2><span class="n">1</span> Core properties <span class="tag">docProps/core.xml</span></h2>
+      <h2><span class="n">1</span> <span data-i18n="sh.core.h">Core properties</span> <span class="tag">docProps/core.xml</span></h2>
       <div class="grid" id="coreGrid"></div>
       <div class="grid" style="margin-top:14px">
-        <div class="fld"><label for="dt_created">Created</label>
-          <div class="dtwrap"><input type="datetime-local" step="1" id="dt_created"><button class="btn ghost sm" type="button" data-now="dt_created">Now</button></div></div>
-        <div class="fld"><label for="dt_modified">Modified</label>
-          <div class="dtwrap"><input type="datetime-local" step="1" id="dt_modified"><button class="btn ghost sm" type="button" data-now="dt_modified">Now</button></div></div>
-        <div class="fld"><label for="dt_printed">Last printed — empty for none</label>
-          <div class="dtwrap"><input type="datetime-local" step="1" id="dt_printed"><button class="btn ghost sm" type="button" data-now="dt_printed">Now</button></div></div>
+        <div class="fld"><label for="dt_created" data-i18n="sh.core.created">Created</label>
+          <div class="dtwrap"><input type="datetime-local" step="1" id="dt_created"><button class="btn ghost sm" type="button" data-now="dt_created" data-i18n="sh.common.now">Now</button></div></div>
+        <div class="fld"><label for="dt_modified" data-i18n="sh.core.modified">Modified</label>
+          <div class="dtwrap"><input type="datetime-local" step="1" id="dt_modified"><button class="btn ghost sm" type="button" data-now="dt_modified" data-i18n="sh.common.now">Now</button></div></div>
+        <div class="fld"><label for="dt_printed" data-i18n="sh.core.printed">Last printed — empty for none</label>
+          <div class="dtwrap"><input type="datetime-local" step="1" id="dt_printed"><button class="btn ghost sm" type="button" data-now="dt_printed" data-i18n="sh.common.now">Now</button></div></div>
       </div>
-      <div class="note">Shown in your local time, stored as UTC inside the file (no timezone suffix, like Word writes it).</div>
+      <div class="note" data-i18n="sh.core.note">Shown in your local time; stored as UTC with a trailing Z, which is what Word writes.</div>
     </div>
 
     <div class="card">
-      <h2><span class="n">2</span> Extended properties <span class="tag">docProps/app.xml</span></h2>
+      <h2><span class="n">2</span> <span data-i18n="sh.app.h">Extended properties</span> <span class="tag">docProps/app.xml</span></h2>
       <div class="grid" id="appGrid"></div>
-      <div class="note">Application statistics (pages, words, characters) are the ones Word wrote at its last save; they are not recomputed.</div>
+      <div class="note" data-i18n="sh.app.note">Application statistics (pages, words, characters) are the ones Word wrote at its last save; they are not recomputed.</div>
     </div>
 
     <div class="card">
-      <h2><span class="n">3</span> Custom properties <span class="tag">docProps/custom.xml</span></h2>
+      <h2><span class="n">3</span> <span data-i18n="sh.custom.h">Custom properties</span> <span class="tag">docProps/custom.xml</span></h2>
       <table>
-        <thead><tr><th scope="col" style="width:27%">Name</th><th scope="col" style="width:17%">Type</th><th scope="col" style="width:44%">Value</th><th scope="col" style="width:12%"></th></tr></thead>
+        <thead><tr><th scope="col" style="width:27%" data-i18n="sh.custom.name">Name</th><th scope="col" style="width:17%" data-i18n="sh.custom.type">Type</th><th scope="col" style="width:44%" data-i18n="sh.custom.value">Value</th><th scope="col" style="width:12%"></th></tr></thead>
         <tbody id="customRows"></tbody>
       </table>
-      <div style="margin-top:12px"><button class="btn ghost sm" id="addProp" type="button">+ Add property</button></div>
-      <div class="note">If the package has no custom-properties part yet, it is created with its content-type and relationship entries.</div>
+      <div style="margin-top:12px"><button class="btn ghost sm" id="addProp" type="button" data-i18n="sh.custom.add">+ Add property</button></div>
+      <div class="note" data-i18n="sh.custom.note">If the package has no custom-properties part yet, it is created with its content-type and relationship entries.</div>
     </div>
 
     <div class="card">
-      <h2><span class="n">4</span> Edit history <span class="tag">tracked changes · rsid · alt text · LaTeX</span></h2>
+      <h2><span class="n">4</span> <span data-i18n="sh.hist.h">Edit history</span> <span class="tag" data-i18n="sh.hist.tag">tracked changes · rsid · alt text · LaTeX</span></h2>
       <div class="grid">
-        <div class="fld"><label for="histAnchor">Anchor — final save time</label>
-          <div class="dtwrap"><input type="datetime-local" step="1" id="histAnchor"><button class="btn ghost sm" type="button" data-now="histAnchor">Now</button></div></div>
-        <div class="fld"><label for="histSpan">History window</label>
+        <div class="fld"><label for="histAnchor" data-i18n="sh.hist.anchor">Anchor — final save time</label>
+          <div class="dtwrap"><input type="datetime-local" step="1" id="histAnchor"><button class="btn ghost sm" type="button" data-now="histAnchor" data-i18n="sh.common.now">Now</button></div></div>
+        <div class="fld"><label for="histSpan" data-i18n="sh.hist.window">History window</label>
           <select id="histSpan">
-            <option value="14">2 weeks</option><option value="30">1 month</option>
-            <option value="90" selected>3 months</option><option value="180">6 months</option>
-            <option value="365">1 year</option>
+            <option value="14" data-i18n="sh.history.w2">2 weeks</option><option value="30" data-i18n="sh.history.m1">1 month</option>
+            <option value="90" selected data-i18n="sh.history.m3">3 months</option><option value="180" data-i18n="sh.history.m6">6 months</option>
+            <option value="365" data-i18n="sh.history.y1">1 year</option>
           </select></div>
       </div>
-      <div class="grp">History</div>
+      <div class="grp" data-i18n="sh.hist.grpHistory">History</div>
       <div class="optlist">
-        <label class="opts"><input type="checkbox" id="optAcceptChanges" checked> Accept all tracked changes and delete comments</label>
-        <label class="opts"><input type="checkbox" id="optScatterRsids" checked> Restamp revision IDs (<code>w:rsid*</code>) and rebuild the session table the way Word writes them</label>
-        <label class="opts"><input type="checkbox" id="optRecluster"> Spread the sessions over the document in uneven bursts</label>
-        <label class="opts"><input type="checkbox" id="optNormalizeMeta" checked> Keep dates, revision, editing time and statistics plausible</label>
-        <label class="opts"><input type="checkbox" id="optStats" checked> Recalculate words, characters and pages from the text</label>
-        <label class="opts"><input type="checkbox" id="optShufflePids" checked> Realistic custom-property <code>pid</code> gaps</label>
+        <label class="opts"><input type="checkbox" id="optAcceptChanges" checked> <span data-i18n="sh.hist.opt.accept">Accept all tracked changes and delete comments</span></label>
+        <label class="opts"><input type="checkbox" id="optScatterRsids" checked> <span data-i18n-html="sh.hist.opt.rsids">Restamp revision IDs (<code>w:rsid*</code>) and rebuild the session table the way Word writes them</span></label>
+        <label class="opts"><input type="checkbox" id="optRecluster"> <span data-i18n="sh.hist.opt.recluster">Spread the sessions over the document in uneven bursts</span></label>
+        <label class="opts"><input type="checkbox" id="optNormalizeMeta" checked> <span data-i18n="sh.hist.opt.normalize">Keep dates, revision, editing time and statistics plausible</span></label>
+        <label class="opts"><input type="checkbox" id="optStats" checked> <span data-i18n="sh.hist.opt.stats">Recalculate words, characters and pages from the text</span></label>
+        <label class="opts"><input type="checkbox" id="optShufflePids" checked> <span data-i18n-html="sh.hist.opt.pids">Realistic custom-property <code>pid</code> gaps</span></label>
       </div>
-      <div class="grp">Text &amp; pictures</div>
+      <div class="grp" data-i18n="sh.hist.grpText">Text &amp; pictures</div>
       <div class="optlist">
-        <label class="opts"><input type="checkbox" id="optAltText" checked> Clear hidden picture descriptions and renumber picture objects</label>
-        <label class="opts"><input type="checkbox" id="optSpaces" checked> Replace LaTeX/typographic spaces with plain ones</label>
-        <label class="opts"><input type="checkbox" id="optMinus" checked> Replace the mathematical minus (−) with a keyboard hyphen</label>
-        <label class="opts"><input type="checkbox" id="optMarkup" checked> Unwrap pasted Markdown/LaTeX markup into plain text</label>
-        <label class="opts"><input type="checkbox" id="optChat" checked> Strip chat-assistant leftovers (citation tokens, tracking links, interface labels)</label>
-        <label class="opts"><input type="checkbox" id="optTextMicro"> Tidy metadata text (whitespace, punctuation spacing)</label>
+        <label class="opts"><input type="checkbox" id="optAltText" checked> <span data-i18n="sh.hist.opt.alt">Clear hidden picture descriptions and renumber picture objects</span></label>
+        <label class="opts"><input type="checkbox" id="optSpaces" checked> <span data-i18n="sh.hist.opt.spaces">Replace LaTeX/typographic spaces with plain ones</span></label>
+        <label class="opts"><input type="checkbox" id="optMinus" checked> <span data-i18n="sh.hist.opt.minus">Replace the mathematical minus (−) with a keyboard hyphen</span></label>
+        <label class="opts"><input type="checkbox" id="optMarkup" checked> <span data-i18n="sh.hist.opt.markup">Unwrap pasted Markdown/LaTeX markup into plain text</span></label>
+        <label class="opts"><input type="checkbox" id="optChat" checked> <span data-i18n="sh.hist.opt.chat">Strip chat-assistant leftovers (citation tokens, tracking links, interface labels)</span></label>
+        <label class="opts"><input type="checkbox" id="optTextMicro"> <span data-i18n="sh.hist.opt.text">Tidy metadata text (whitespace, punctuation spacing)</span></label>
       </div>
-      <div class="grp">Layout &amp; package</div>
+      <div class="grp" data-i18n="sh.hist.grpLayout">Layout &amp; package</div>
       <div class="optlist">
-        <label class="opts"><input type="checkbox" id="optStyles" checked> Normalize generator styles — pandoc paragraphs, tags, <code>tblLook</code> and border colours</label>
+        <label class="opts"><input type="checkbox" id="optStyles" checked> <span data-i18n-html="sh.hist.opt.styles">Normalize generator styles — pandoc paragraphs, tags, <code>tblLook</code> and border colours</span></label>
       </div>
       <div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap">
-        <button class="btn" id="scrubBtn" type="button">Scrub history &amp; traces</button>
+        <button class="btn" id="scrubBtn" type="button" data-i18n="sh.hist.scrub">Scrub history &amp; traces</button>
       </div>
       <div id="report" class="hidden"></div>
-      <div class="note">Runs the inverse of every check the provenance checker makes. History: accepts tracked changes, drops comments and <code>people.xml</code>, restamps every <code>w:rsid*</code> — each paragraph gets the session it was typed in, only a few runs carry one, and the <code>settings.xml</code> table lists several times more sessions than the text still shows, which is how Word leaves it. Text: LaTeX spaces, the mathematical minus, invisible characters, chat citation tokens and pasted Markdown/LaTeX markup become the plain characters a keyboard produces. Package: converter style names (<code>Compact</code>, <code>Source Code</code>, pandoc's <code>Table</code>, <code>…Tok</code>) move onto free variants with their formatting intact, hash bookmarks, picture names and generator names in the properties are replaced, missing Word parts are written, relationships that point nowhere are dropped, and the ZIP is rebuilt with Word's own part order, 1980 entry dates and flag bits. Then press <b>Save</b>.</div>
+      <div class="note" data-i18n-html="sh.hist.note">Runs the inverse of every check the provenance checker makes. History: accepts tracked changes, drops comments and <code>people.xml</code>, restamps every <code>w:rsid*</code> — each paragraph gets the session it was typed in, only a few runs carry one, and the <code>settings.xml</code> table lists several times more sessions than the text still shows, which is how Word leaves it. Text: LaTeX spaces, the mathematical minus, invisible characters, chat citation tokens and pasted Markdown/LaTeX markup become the plain characters a keyboard produces. Package: converter style names (<code>Compact</code>, <code>Source Code</code>, pandoc's <code>Table</code>, <code>…Tok</code>) move onto free variants with their formatting intact, hash bookmarks, picture names and generator names in the properties are replaced, missing Word parts are written, relationships that point nowhere are dropped, and the ZIP is rebuilt with Word's own part order, 1980 entry dates and flag bits. Then press <b>Save</b>.</div>
     </div>
   </div>
 </main>
 
 <div id="bar" class="hidden">
-  <div class="left" id="status">Ready.</div>
+  <div class="left" id="status" aria-live="polite" data-i18n="sh.status.ready">Ready.</div>
   <div class="right">
-    <button class="btn ghost" id="resetBtn" type="button">Reload file</button>
-    <button class="btn" id="saveBtn" type="button">Save &amp; download .docx</button>
+    <button class="btn ghost" id="resetBtn" type="button" data-i18n="sh.bar.reload">Reload file</button>
+    <button class="btn" id="saveBtn" type="button" data-i18n="sh.bar.save">Save &amp; download .docx</button>
   </div>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
-<div id="busy" class="hidden"><div class="spin"></div><span id="busyText">Working…</span></div>
+<div id="busy" class="hidden"><div class="spin"></div><span id="busyText" data-i18n="sh.busy.working">Working…</span></div>
 
+<script>
+// Tiny translation engine shared by the pages: catalogs, {placeholder}
+// interpolation, plural forms via Intl.PluralRules, and DOM binding through
+// data-i18n* attributes. Works from file:// — localStorage is optional.
+"use strict";
+
+var I18N = (function () {
+  var STORAGE_KEY = "docshuffler.lang";
+  var SUPPORTED = ["en", "ru"];
+  var FALLBACK = "en";
+
+  var catalogs = {}; // lang -> { key: text }
+  var listeners = [];
+  var current = readStoredLang() || detectLang();
+  var initialized = false;
+
+  function has(obj, key) {
+    return Object.prototype.hasOwnProperty.call(obj, key);
+  }
+
+  // localStorage throws on file:// in some browsers and in private mode.
+  function readStoredLang() {
+    try {
+      var stored = localStorage.getItem(STORAGE_KEY);
+      return stored && SUPPORTED.indexOf(stored) !== -1 ? stored : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function writeStoredLang(lang) {
+    try {
+      localStorage.setItem(STORAGE_KEY, lang);
+    } catch (e) {
+      /* storage unavailable: the choice just does not survive a reload */
+    }
+  }
+
+  function detectLang() {
+    var first = (navigator.languages && navigator.languages[0]) || navigator.language || "";
+    return /^ru\b/i.test(first) ? "ru" : "en";
+  }
+
+  function lookup(lang, key) {
+    var catalog = catalogs[lang];
+    return catalog && has(catalog, key) ? catalog[key] : undefined;
+  }
+
+  function interpolate(text, vars) {
+    if (!vars) return String(text);
+    return String(text).replace(/\{(\w+)\}/g, function (match, name) {
+      return has(vars, name) ? String(vars[name]) : match;
+    });
+  }
+
+  function register(extension) {
+    if (!extension) return;
+    for (var lang in extension) {
+      if (!has(extension, lang)) continue;
+      var source = extension[lang] || {};
+      var target = catalogs[lang] || (catalogs[lang] = {});
+      for (var key in source) {
+        if (has(source, key)) target[key] = source[key];
+      }
+    }
+    // A catalog registered after startup (e.g. a lazy page module) still lands.
+    if (initialized) apply();
+  }
+
+  function t(key, vars) {
+    var text = lookup(current, key);
+    if (text === undefined) text = lookup(FALLBACK, key);
+    return text === undefined ? key : interpolate(text, vars);
+  }
+
+  // Exact lookup in one catalog only, no fallback: an untranslated key reads false.
+  function hasIn(lang, key) {
+    if (SUPPORTED.indexOf(lang) === -1) return false;
+    var text = lookup(lang, key);
+    return text !== undefined && text !== null && text !== "";
+  }
+
+  // Sorted keys registered for one language, no fallback. Unknown language
+  // yields an empty array, so a missing catalog is visible, not silently English.
+  function keys(lang) {
+    var catalog = catalogs[lang];
+    return catalog ? Object.keys(catalog).sort() : [];
+  }
+
+  // True when the language (or its fallback, as in t) has a non-empty value.
+  function hasKey(key) {
+    var text = lookup(current, key);
+    if (text === undefined) text = lookup(FALLBACK, key);
+    return text !== undefined && text !== null && text !== "";
+  }
+
+  function tp(key, n, vars) {
+    var category = "other";
+    try {
+      category = new Intl.PluralRules(current).select(Number(n) || 0);
+    } catch (e) {
+      /* no Intl.PluralRules: fall back to the "other" form */
+    }
+    var langs = current === FALLBACK ? [current] : [current, FALLBACK];
+    for (var i = 0; i < langs.length; i++) {
+      var text = lookup(langs[i], key + "." + category);
+      if (text === undefined) text = lookup(langs[i], key + ".other");
+      if (text !== undefined) return interpolate(text, vars);
+    }
+    return key;
+  }
+
+  // Locale-correct number: Russian prints "12,3", English "12.3".
+  function num(value, digits) {
+    try {
+      return new Intl.NumberFormat(current, {
+        minimumFractionDigits: digits,
+        maximumFractionDigits: digits,
+      }).format(Number(value));
+    } catch (e) {
+      return String(value);
+    }
+  }
+
+  function each(scope, selector, fn) {
+    var nodes = scope.querySelectorAll(selector);
+    for (var i = 0; i < nodes.length; i++) fn(nodes[i]);
+  }
+
+  function apply(root) {
+    var scope = root || document;
+    document.documentElement.lang = current;
+    each(scope, "[data-i18n]", function (el) {
+      el.textContent = t(el.getAttribute("data-i18n"));
+    });
+    each(scope, "[data-i18n-html]", function (el) {
+      el.innerHTML = t(el.getAttribute("data-i18n-html"));
+    });
+    each(scope, "[data-i18n-placeholder]", function (el) {
+      el.placeholder = t(el.getAttribute("data-i18n-placeholder"));
+    });
+    each(scope, "[data-i18n-title]", function (el) {
+      el.title = t(el.getAttribute("data-i18n-title"));
+    });
+    each(scope, "[data-i18n-aria-label]", function (el) {
+      el.setAttribute("aria-label", t(el.getAttribute("data-i18n-aria-label")));
+    });
+    each(scope, "[data-lang-switch]", function (group) {
+      var buttons = group.querySelectorAll("button[data-lang]");
+      for (var i = 0; i < buttons.length; i++) {
+        var active = buttons[i].getAttribute("data-lang") === current;
+        buttons[i].setAttribute("aria-pressed", active ? "true" : "false");
+        buttons[i].classList.toggle("active", active);
+      }
+    });
+  }
+
+  function setLang(lang) {
+    if (SUPPORTED.indexOf(lang) === -1) return;
+    current = lang;
+    writeStoredLang(lang);
+    apply();
+    document.dispatchEvent(new CustomEvent("docshuffler:lang", { detail: { lang: lang } }));
+    for (var i = 0; i < listeners.length; i++) {
+      try {
+        listeners[i](lang);
+      } catch (e) {
+        /* one broken subscriber must not break the switch */
+      }
+    }
+  }
+
+  function onChange(fn) {
+    if (typeof fn === "function") listeners.push(fn);
+  }
+
+  function onClick(event) {
+    var target = event.target;
+    var button =
+      target && target.closest ? target.closest("[data-lang-switch] button[data-lang]") : null;
+    if (button) setLang(button.getAttribute("data-lang"));
+  }
+
+  function init() {
+    if (initialized) return;
+    initialized = true;
+    document.addEventListener("click", onClick);
+    apply();
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init);
+  } else {
+    init();
+  }
+
+  return {
+    register: register,
+    t: t,
+    has: hasKey,
+    hasIn: hasIn,
+    keys: keys,
+    tp: tp,
+    num: num,
+    apply: apply,
+    setLang: setLang,
+    onChange: onChange,
+    init: init,
+    get lang() {
+      return current;
+    },
+  };
+})();
+
+window.I18N = I18N;
+</script>
+<script>
+"use strict";
+// =====================================================================
+// Format sniffing by magic number — no DOM, no messages.
+// The pages map the returned code to localized text themselves.
+// =====================================================================
+function sniffStartsBytes(b,at,s){
+  if(at+s.length>b.length) return false;
+  for(let i=0;i<s.length;i++) if(b[at+i]!==s.charCodeAt(i)) return false;
+  return true;
+}
+// Word stores a password-protected .docx and an old .doc in the same OLE2
+// container, so the marker has to be searched inside the buffer.
+function sniffUtf16Has(b,s){
+  const pat=[];
+  for(const ch of s) pat.push(ch.charCodeAt(0)&0xFF,ch.charCodeAt(0)>>8);
+  for(let i=0;i+pat.length<=b.length;i++){
+    if(b[i]!==pat[0]) continue;
+    let ok=true;
+    for(let j=1;j<pat.length;j++) if(b[i+j]!==pat[j]){ ok=false; break; }
+    if(ok) return true;
+  }
+  return false;
+}
+// Returns one of: 'empty' | 'zip' | 'encrypted' | 'ole' | 'rtf' | 'mhtml' | 'html' | 'pdf' | 'unknown'
+function sniffKind(bytes){
+  const b=bytes, n=b.length;
+  if(!n) return 'empty';
+  if(b[0]===0x50&&b[1]===0x4B&&((b[2]===0x03&&b[3]===0x04)||(b[2]===0x05&&b[3]===0x06)||(b[2]===0x07&&b[3]===0x08)))
+    return 'zip';
+  if(n>=8&&b[0]===0xD0&&b[1]===0xCF&&b[2]===0x11&&b[3]===0xE0&&b[4]===0xA1&&b[5]===0xB1&&b[6]===0x1A&&b[7]===0xE1)
+    return sniffUtf16Has(b,'EncryptedPackage')?'encrypted':'ole';
+  let i=0;
+  if(n>=3&&b[0]===0xEF&&b[1]===0xBB&&b[2]===0xBF) i=3;
+  while(i<n&&(b[i]===0x20||b[i]===0x09||b[i]===0x0A||b[i]===0x0D)) i++;
+  if(sniffStartsBytes(b,i,'{\\rtf')) return 'rtf';
+  if(sniffStartsBytes(b,i,'%PDF-')) return 'pdf';
+  const head=new TextDecoder('utf-8').decode(b.subarray(0,Math.min(n,1024)));
+  if(/MIME-Version:/i.test(head)&&/multipart\/related/i.test(head)) return 'mhtml';
+  if(b[i]===0x3C&&/<(!doctype\s+html|html|head|body)\b/i.test(head)) return 'html';
+  return 'unknown';
+}
+</script>
+<script>
+// Shuffler page catalog. Keys mirror src/shuffler/index.html and the strings the
+// scripts generate; the page is translated before any other script runs.
+"use strict";
+
+I18N.register({
+  en: {
+    "sh.title": "DOCX Metadata Editor",
+    "sh.tag": "local · no upload · no libraries",
+    "sh.lead":
+      "Edit core, extended and custom properties, timestamps and edit history of a .docx — entirely in this tab.",
+    "sh.lang.group": "Language",
+    "sh.drop.big": "Drop a .docx file here",
+    "sh.drop.small": "or click to browse — the file never leaves your machine",
+
+    "sh.core.h": "Core properties",
+    "sh.core.created": "Created",
+    "sh.core.modified": "Modified",
+    "sh.core.printed": "Last printed — empty for none",
+    "sh.core.note":
+      "Shown in your local time; stored as UTC with a trailing Z, which is what Word writes.",
+    "sh.common.now": "Now",
+
+    "sh.app.h": "Extended properties",
+    "sh.app.note":
+      "Application statistics (pages, words, characters) are the ones Word wrote at its last save; they are not recomputed.",
+
+    "sh.custom.h": "Custom properties",
+    "sh.custom.name": "Name",
+    "sh.custom.type": "Type",
+    "sh.custom.value": "Value",
+    "sh.custom.add": "+ Add property",
+    "sh.custom.remove": "Remove property",
+    "sh.custom.namePlaceholder": "Property name",
+    "sh.custom.note":
+      "If the package has no custom-properties part yet, it is created with its content-type and relationship entries.",
+    "sh.custom.empty": "No custom properties in this file.",
+
+    "sh.hist.h": "Edit history",
+    "sh.hist.tag": "tracked changes · rsid · alt text · LaTeX",
+    "sh.hist.anchor": "Anchor — final save time",
+    "sh.hist.window": "History window",
+    "sh.hist.grpHistory": "History",
+    "sh.hist.grpText": "Text & pictures",
+    "sh.hist.grpLayout": "Layout & package",
+    "sh.hist.opt.accept": "Accept all tracked changes and delete comments",
+    "sh.hist.opt.rsids":
+      "Restamp revision IDs (<code>w:rsid*</code>) and rebuild the session table the way Word writes them",
+    "sh.hist.opt.recluster": "Spread the sessions over the document in uneven bursts",
+    "sh.hist.opt.normalize": "Keep dates, revision, editing time and statistics plausible",
+    "sh.hist.opt.stats": "Recalculate words, characters and pages from the text",
+    "sh.hist.opt.pids": "Realistic custom-property <code>pid</code> gaps",
+    "sh.hist.opt.alt": "Clear hidden picture descriptions and renumber picture objects",
+    "sh.hist.opt.spaces": "Replace LaTeX/typographic spaces with plain ones",
+    "sh.hist.opt.minus": "Replace the mathematical minus (−) with a keyboard hyphen",
+    "sh.hist.opt.markup": "Unwrap pasted Markdown/LaTeX markup into plain text",
+    "sh.hist.opt.chat":
+      "Strip chat-assistant leftovers (citation tokens, tracking links, interface labels)",
+    "sh.hist.opt.text": "Tidy metadata text (whitespace, punctuation spacing)",
+    "sh.hist.opt.styles":
+      "Normalize generator styles — pandoc paragraphs, tags, <code>tblLook</code> and border colours",
+    "sh.hist.scrub": "Scrub history & traces",
+    "sh.hist.note":
+      "Runs the inverse of every check the provenance checker makes. History: accepts tracked changes, drops comments and <code>people.xml</code>, restamps every <code>w:rsid*</code> — each paragraph gets the session it was typed in, only a few runs carry one, and the <code>settings.xml</code> table lists several times more sessions than the text still shows, which is how Word leaves it. Text: LaTeX spaces, the mathematical minus, invisible characters, chat citation tokens and pasted Markdown/LaTeX markup become the plain characters a keyboard produces. Package: converter style names (<code>Compact</code>, <code>Source Code</code>, pandoc's <code>Table</code>, <code>…Tok</code>) move onto free variants with their formatting intact, hash bookmarks, picture names and generator names in the properties are replaced, missing Word parts are written, relationships that point nowhere are dropped, and the ZIP is rebuilt with Word's own part order, 1980 entry dates and flag bits. Then press <b>Save</b>.",
+
+    "sh.bar.reload": "Reload file",
+    "sh.bar.save": "Save & download .docx",
+    "sh.status.ready": "Ready.",
+    "sh.busy.working": "Working…",
+    "sh.busy.load": "Reading package…",
+    "sh.busy.scrub": "Laundering package…",
+    "sh.busy.save": "Building package…",
+
+    "sh.field.title": "Title",
+    "sh.field.subject": "Subject",
+    "sh.field.creator": "Creator (author)",
+    "sh.field.keywords": "Keywords",
+    "sh.field.description": "Description",
+    "sh.field.lastModBy": "Last modified by",
+    "sh.field.revision": "Revision",
+    "sh.field.category": "Category",
+    "sh.field.contentStatus": "Content status",
+    "sh.field.language": "Language",
+    "sh.field.identifier": "Identifier",
+    "sh.field.application": "Application",
+    "sh.field.appVersion": "App version",
+    "sh.field.company": "Company",
+    "sh.field.manager": "Manager",
+    "sh.field.totalTime": "Total editing time (min)",
+    "sh.field.pages": "Pages",
+    "sh.field.words": "Words",
+    "sh.field.chars": "Characters",
+    "sh.field.charsSp": "Characters (with spaces)",
+    "sh.field.lines": "Lines",
+    "sh.field.paras": "Paragraphs",
+
+    "sh.type.text": "Text",
+    "sh.type.int": "Integer",
+    "sh.type.decimal": "Decimal",
+    "sh.type.date": "Date",
+    "sh.type.bool": "Yes/No",
+    "sh.bool.yes": "Yes",
+    "sh.bool.no": "No",
+
+    "sh.history.w2": "2 weeks",
+    "sh.history.m1": "1 month",
+    "sh.history.m3": "3 months",
+    "sh.history.m6": "6 months",
+    "sh.history.y1": "1 year",
+
+    "sh.load.file": "File",
+    "sh.load.size": "Size: <b>{size} KB</b>",
+    "sh.load.parts": "Parts",
+    "sh.load.docProps": "docProps",
+    "sh.load.none": "none",
+    "sh.load.status": "Loaded. Edit the fields, scrub the history, then save.",
+    "sh.load.toast": "File loaded",
+
+    "sh.diag.noCore": "No <b>core.xml</b>",
+    "sh.diag.noApp": "No <b>app.xml</b>",
+    "sh.diag.createdAfter": "Created is <b>after</b> Modified",
+    "sh.diag.days.one": "<b>{n}</b> day of history",
+    "sh.diag.days.other": "<b>{n}</b> days of history",
+    "sh.diag.future": "Modified is in the <b>future</b>",
+    "sh.diag.tracked": "<b>{ins}</b> ins · <b>{del}</b> del",
+    "sh.diag.moves": "<b>{n}</b> moves",
+    "sh.diag.noTracked": "No tracked changes",
+    "sh.diag.comments.one": "<b>{n}</b> comment mark",
+    "sh.diag.comments.other": "<b>{n}</b> comment marks",
+    "sh.diag.commentParts": "parts",
+    "sh.diag.trackOn": "Track Changes is <b>on</b>",
+    "sh.diag.rsid": "<b>{text}</b> rsid in text · <b>{settings}</b> in settings",
+    "sh.diag.rsidNoTable": "table missing",
+    "sh.diag.rsidNotListed": "<b>{n}</b> not listed",
+    "sh.diag.zipMixed": "ZIP timestamps are <b>mixed</b>",
+    "sh.diag.zipUniform": "ZIP timestamps uniform",
+    "sh.diag.runs": "<b>{pct}%</b> of runs carry their own session id",
+    "sh.diag.spaces": "<b>{n}</b> LaTeX/typographic spaces",
+    "sh.diag.minus": "<b>{n}</b> math minus signs",
+    "sh.diag.alt": "<b>{n}</b> picture descriptions",
+    "sh.diag.genTables": "<b>{n}</b> generator tables",
+    "sh.diag.genParas": "<b>{n}</b> paragraphs in generator styles",
+    "sh.diag.genBorders": "<b>{n}</b> hard-coded border colours",
+    "sh.diag.sessForRev.one": "<b>{sessions}</b> session for <b>{rev}</b> save",
+    "sh.diag.sessForRev.other": "<b>{sessions}</b> sessions for <b>{rev}</b> saves",
+
+    "sh.report.h": "Result",
+    "sh.report.row.accepted": "tracked changes accepted",
+    "sh.report.row.comments": "comments removed",
+    "sh.report.row.formatChanges": "format-change records",
+    "sh.report.row.rsidParas": "paragraphs stamped with a session id",
+    "sh.report.row.sessionsText": "sessions visible in text",
+    "sh.report.row.sessionsSettings": "sessions listed in settings",
+    "sh.report.row.pictures": "pictures renamed",
+    "sh.report.row.alt": "picture descriptions removed",
+    "sh.report.row.bookmarks": "bookmarks renamed",
+    "sh.report.row.spaces": "special spaces replaced",
+    "sh.report.row.minus": "math minus replaced",
+    "sh.report.row.markup": "markup lines unwrapped",
+    "sh.report.row.chat": "chat leftovers stripped",
+    "sh.report.row.altChunks": "embedded HTML chunks unwrapped",
+    "sh.report.row.invisible": "invisible characters removed",
+    "sh.report.row.styleParas": "paragraph styles unified",
+    "sh.report.row.styleTables": "tables rebuilt",
+    "sh.report.row.stylesRenamed": "style names neutralised",
+    "sh.report.row.styleIds": "style ids renamed",
+    "sh.report.row.tblLooks": "tblLook markers fixed",
+    "sh.report.row.borders": "border colours fixed",
+    "sh.report.row.preserve": "needless xml:space removed",
+    "sh.report.row.toggles": "formatting toggles fixed",
+    "sh.report.row.sectPr": "section properties added",
+    "sh.report.row.partsAdded": "parts added",
+    "sh.report.row.parts": "parts rewritten",
+    "sh.report.row.decls": "XML declarations unified",
+    "sh.report.row.stale": "stale parts unlinked",
+    "sh.report.row.links": "tracking parameters dropped from links",
+    "sh.report.row.coreFields": "unknown property fields removed",
+    "sh.report.row.revision": "revision",
+    "sh.report.row.words": "words",
+    "sh.report.row.totalTime": "editing time (min)",
+    "sh.report.dropped": "parts dropped",
+    "sh.report.created": "created",
+    "sh.report.modified": "modified",
+    "sh.report.removed": "Removed: {list}",
+    "sh.report.added": "Added: {list}",
+    "sh.report.unparsed": "Could not parse: {list}",
+    "sh.report.changesH": "Fields you changed by hand",
+    "sh.report.noChanges": "No metadata fields were changed by hand.",
+    "sh.report.changesMore": "…and {n} more changed fields",
+    "sh.report.copy": "Copy report as text",
+    "sh.report.copyTitle": "DOCX metadata report — {name}",
+
+    "sh.err.zipNoStructure": "This file is not a DOCX package — no ZIP structure found.",
+    "sh.err.zip64": "This package is too large to open in a browser (ZIP64).",
+    "sh.err.expandsTooLarge":
+      "This package expands to more than 512 MB once decompressed, which is too large to open in a browser tab.",
+    "sh.err.zipDirectory": "The package is damaged (bad ZIP directory).",
+    "sh.err.encryptedPart":
+      "\"{name}\" is encrypted — password-protected files are not supported.",
+    "sh.err.method": "Unsupported compression in \"{name}\" (method {method}).",
+    "sh.err.crc":
+      "\"{name}\" is corrupt — its checksum does not match. The file is damaged and will not be rewritten.",
+    "sh.err.emptyFile": "The file is empty.",
+    "sh.err.encryptedFile":
+      "This .docx is password-protected (encrypted). Remove the password in Word and save a copy.",
+    "sh.err.ole":
+      "Not a .docx: this is an old binary Word document (.doc, OLE2 format) saved under a .docx name. Open it in Word and save it as .docx.",
+    "sh.err.rtf": "Not a .docx: this is an RTF document saved under a .docx name.",
+    "sh.err.mhtml": "Not a .docx: this is an MHTML web archive (.mht) saved under a .docx name.",
+    "sh.err.html": "Not a .docx: this is an HTML page saved under a .docx name.",
+    "sh.err.pdf": "Not a .docx: this is a PDF saved under a .docx name.",
+    "sh.err.tooLarge":
+      "This file is larger than 120 MB. Open it in Word, reduce the embedded media, and try again.",
+    "sh.err.noContentTypes": "Not a Word document — the package has no [Content_Types].xml.",
+    "sh.err.noDocument": "Not a .docx file — the package has no word/document.xml.",
+    "sh.err.invalidXml": "{name} is not valid XML.",
+    "sh.err.invalidCreated": "Created date is invalid.",
+    "sh.err.invalidModified": "Modified date is invalid.",
+    "sh.err.createdAfterModified": "Created is later than Modified — fix the dates first.",
+    "sh.err.invalidPrinted": "Last printed date is invalid.",
+    "sh.err.revisionWhole": "Revision must be a whole number.",
+    "sh.err.appNumber": "{label} must be a whole number.",
+    "sh.err.customControl": "Custom property \"{name}\": control characters are not allowed.",
+    "sh.err.customDate": "Custom property \"{name}\": enter a date.",
+    "sh.err.customInt": "Custom property \"{name}\": enter a whole number.",
+    "sh.err.customNumber": "Custom property \"{name}\": enter a number.",
+    "sh.err.customDup": "Custom property \"{name}\" is listed twice.",
+
+    "sh.status.scrubbed": "Traces scrubbed — the package now looks like a Word save. Press Save.",
+    "sh.status.saved": "Saved {size} KB → {name}",
+    "sh.toast.scrubbed": "Package scrubbed",
+    "sh.toast.saved": "DOCX saved",
+    "sh.toast.dropWrong": "Drop a .docx file",
+    "sh.toast.copied": "Report copied",
+    "sh.toast.copyFailed": "Could not copy the report",
+    "sh.drop.multi":
+      "{n} files dropped — DocShuffler works on one document at a time, so the first .docx was opened.",
+    "sh.drop.replace":
+      "Discard the unsaved changes to this document and open the new file?",
+  },
+  ru: {
+    "sh.title": "Редактор и очистка метаданных DOCX",
+    "sh.tag": "локально · без отправки · без библиотек",
+    "sh.lead":
+      "Правка основных, расширенных и пользовательских свойств, меток времени и истории правок в .docx — целиком в этой вкладке.",
+    "sh.lang.group": "Язык",
+    "sh.drop.big": "Перетащите файл .docx сюда",
+    "sh.drop.small": "или нажмите, чтобы выбрать — файл не покидает ваш компьютер",
+
+    "sh.core.h": "Основные свойства",
+    "sh.core.created": "Создан",
+    "sh.core.modified": "Изменён",
+    "sh.core.printed": "Последняя печать — пусто, если её не было",
+    "sh.core.note":
+      "Показано в вашем часовом поясе; в файле время хранится в UTC с суффиксом Z — так пишет и Word.",
+    "sh.common.now": "Сейчас",
+
+    "sh.app.h": "Расширенные свойства",
+    "sh.app.note":
+      "Статистика приложения (страницы, слова, символы) — та, что Word записал при последнем сохранении; она не пересчитывается.",
+
+    "sh.custom.h": "Пользовательские свойства",
+    "sh.custom.name": "Имя",
+    "sh.custom.type": "Тип",
+    "sh.custom.value": "Значение",
+    "sh.custom.add": "+ Добавить свойство",
+    "sh.custom.remove": "Удалить свойство",
+    "sh.custom.namePlaceholder": "Имя свойства",
+    "sh.custom.note":
+      "Если в пакете ещё нет части пользовательских свойств, она создаётся вместе с записями content-type и связи.",
+    "sh.custom.empty": "В этом файле нет пользовательских свойств.",
+
+    "sh.hist.h": "История правок",
+    "sh.hist.tag": "отслеживаемые правки · rsid · alt-текст · LaTeX",
+    "sh.hist.anchor": "Опорное время — момент последнего сохранения",
+    "sh.hist.window": "Окно истории",
+    "sh.hist.grpHistory": "История",
+    "sh.hist.grpText": "Текст и изображения",
+    "sh.hist.grpLayout": "Вёрстка и пакет",
+    "sh.hist.opt.accept": "Принять все отслеживаемые правки и удалить комментарии",
+    "sh.hist.opt.rsids":
+      "Перештамповать идентификаторы сеансов (<code>w:rsid*</code>) и пересобрать таблицу сеансов так, как её пишет Word",
+    "sh.hist.opt.recluster": "Разнести сеансы по документу неравномерными сериями",
+    "sh.hist.opt.normalize": "Сохранить правдоподобными даты, ревизию, время правки и статистику",
+    "sh.hist.opt.stats": "Пересчитать слова, символы и страницы по тексту",
+    "sh.hist.opt.pids": "Реалистичные пропуски <code>pid</code> у пользовательских свойств",
+    "sh.hist.opt.alt": "Удалить скрытые описания изображений и перенумеровать объекты-рисунки",
+    "sh.hist.opt.spaces": "Заменить LaTeX- и типографские пробелы обычными",
+    "sh.hist.opt.minus": "Заменить математический минус (−) на клавиатурный дефис",
+    "sh.hist.opt.markup": "Развернуть вставленную разметку Markdown/LaTeX в обычный текст",
+    "sh.hist.opt.chat":
+      "Убрать следы чат-ассистентов (токены цитат, ссылки с параметрами отслеживания, подписи интерфейса)",
+    "sh.hist.opt.text": "Привести в порядок текст метаданных (пробелы, интервалы вокруг знаков)",
+    "sh.hist.opt.styles":
+      "Нормализовать стили генератора — абзацы pandoc, теги, <code>tblLook</code> и цвета границ",
+    "sh.hist.scrub": "Очистить историю и следы",
+    "sh.hist.note":
+      "Отменяет каждый признак, который ищет проверка происхождения. История: принимает отслеживаемые правки, удаляет комментарии и <code>people.xml</code>, перештамповывает все <code>w:rsid*</code> — каждый абзац получает сеанс, в котором его набрали, лишь немногие фрагменты несут собственный id, а таблица в <code>settings.xml</code> перечисляет в несколько раз больше сеансов, чем ещё видно в тексте — именно так их оставляет Word. Текст: LaTeX-пробелы, математический минус, невидимые символы, токены цитат из чатов и вставленная разметка Markdown/LaTeX превращаются в обычные символы, которые даёт клавиатура. Пакет: имена стилей конвертеров (<code>Compact</code>, <code>Source Code</code>, <code>Table</code> из pandoc, <code>…Tok</code>) переезжают на свободные варианты с сохранением форматирования, хеши в закладках, имена изображений и имена генераторов в свойствах заменяются, недостающие части Word дописываются, связи в никуда отбрасываются, а ZIP пересобирается с тем же порядком частей, что у Word, датами-заглушками 1980 года и битами флагов. Затем нажмите <b>Сохранить</b>.",
+
+    "sh.bar.reload": "Открыть файл заново",
+    "sh.bar.save": "Сохранить и скачать .docx",
+    "sh.status.ready": "Готово.",
+    "sh.busy.working": "Идёт обработка…",
+    "sh.busy.load": "Чтение пакета…",
+    "sh.busy.scrub": "Очистка пакета…",
+    "sh.busy.save": "Сборка пакета…",
+
+    "sh.field.title": "Заголовок",
+    "sh.field.subject": "Тема",
+    "sh.field.creator": "Автор (создатель)",
+    "sh.field.keywords": "Ключевые слова",
+    "sh.field.description": "Описание",
+    "sh.field.lastModBy": "Кем изменён",
+    "sh.field.revision": "Ревизия",
+    "sh.field.category": "Категория",
+    "sh.field.contentStatus": "Статус содержимого",
+    "sh.field.language": "Язык",
+    "sh.field.identifier": "Идентификатор",
+    "sh.field.application": "Приложение",
+    "sh.field.appVersion": "Версия приложения",
+    "sh.field.company": "Организация",
+    "sh.field.manager": "Руководитель",
+    "sh.field.totalTime": "Время правки (мин)",
+    "sh.field.pages": "Страницы",
+    "sh.field.words": "Слова",
+    "sh.field.chars": "Символы",
+    "sh.field.charsSp": "Символы с пробелами",
+    "sh.field.lines": "Строки",
+    "sh.field.paras": "Абзацы",
+
+    "sh.type.text": "Текст",
+    "sh.type.int": "Целое",
+    "sh.type.decimal": "Дробное",
+    "sh.type.date": "Дата",
+    "sh.type.bool": "Да/Нет",
+    "sh.bool.yes": "Да",
+    "sh.bool.no": "Нет",
+
+    "sh.history.w2": "2 недели",
+    "sh.history.m1": "1 месяц",
+    "sh.history.m3": "3 месяца",
+    "sh.history.m6": "6 месяцев",
+    "sh.history.y1": "1 год",
+
+    "sh.load.file": "Файл",
+    "sh.load.size": "Размер: <b>{size} КБ</b>",
+    "sh.load.parts": "Части пакета",
+    "sh.load.docProps": "docProps",
+    "sh.load.none": "нет",
+    "sh.load.status": "Файл загружен. Отредактируйте поля, очистите историю и сохраните.",
+    "sh.load.toast": "Файл загружен",
+
+    "sh.diag.noCore": "Нет <b>core.xml</b>",
+    "sh.diag.noApp": "Нет <b>app.xml</b>",
+    "sh.diag.createdAfter": "Дата создания <b>позже</b> даты изменения",
+    "sh.diag.days.one": "<b>{n}</b> день истории",
+    "sh.diag.days.few": "<b>{n}</b> дня истории",
+    "sh.diag.days.many": "<b>{n}</b> дней истории",
+    "sh.diag.days.other": "<b>{n}</b> дня истории",
+    "sh.diag.future": "Дата изменения в <b>будущем</b>",
+    "sh.diag.tracked": "вставок: <b>{ins}</b> · удалений: <b>{del}</b>",
+    "sh.diag.moves": "перемещений: <b>{n}</b>",
+    "sh.diag.noTracked": "Отслеживаемых правок нет",
+    "sh.diag.comments.one": "<b>{n}</b> метка комментария",
+    "sh.diag.comments.few": "<b>{n}</b> метки комментариев",
+    "sh.diag.comments.many": "<b>{n}</b> меток комментариев",
+    "sh.diag.comments.other": "<b>{n}</b> метки комментариев",
+    "sh.diag.commentParts": "есть части комментариев",
+    "sh.diag.trackOn": "Режим правок <b>включён</b>",
+    "sh.diag.rsid": "<b>{text}</b> rsid в тексте · <b>{settings}</b> в settings.xml",
+    "sh.diag.rsidNoTable": "таблицы нет",
+    "sh.diag.rsidNotListed": "нет в таблице: <b>{n}</b>",
+    "sh.diag.zipMixed": "Метки времени ZIP <b>разные</b>",
+    "sh.diag.zipUniform": "Метки времени ZIP одинаковые",
+    "sh.diag.runs": "<b>{pct}%</b> фрагментов несут собственный id сеанса",
+    "sh.diag.spaces": "<b>{n}</b> LaTeX- и типографских пробелов",
+    "sh.diag.minus": "<b>{n}</b> математических минусов",
+    "sh.diag.alt": "<b>{n}</b> описаний изображений",
+    "sh.diag.genTables": "<b>{n}</b> таблиц генератора",
+    "sh.diag.genParas": "<b>{n}</b> абзацев в стилях генератора",
+    "sh.diag.genBorders": "<b>{n}</b> жёстко заданных цветов границ",
+    "sh.diag.sessForRev.one": "сеансов: <b>{sessions}</b> · сохранений: <b>{rev}</b>",
+    "sh.diag.sessForRev.few": "сеансов: <b>{sessions}</b> · сохранений: <b>{rev}</b>",
+    "sh.diag.sessForRev.many": "сеансов: <b>{sessions}</b> · сохранений: <b>{rev}</b>",
+    "sh.diag.sessForRev.other": "сеансов: <b>{sessions}</b> · сохранений: <b>{rev}</b>",
+
+    "sh.report.h": "Результат",
+    "sh.report.row.accepted": "принятые отслеживаемые правки",
+    "sh.report.row.comments": "удалённые комментарии",
+    "sh.report.row.formatChanges": "записи об изменении формата",
+    "sh.report.row.rsidParas": "абзацы, помеченные id сеанса",
+    "sh.report.row.sessionsText": "сеансы, видимые в тексте",
+    "sh.report.row.sessionsSettings": "сеансы, перечисленные в settings",
+    "sh.report.row.pictures": "переименованные изображения",
+    "sh.report.row.alt": "удалённые описания изображений",
+    "sh.report.row.bookmarks": "переименованные закладки",
+    "sh.report.row.spaces": "заменённые спецпробелы",
+    "sh.report.row.minus": "заменённые математические минусы",
+    "sh.report.row.markup": "развёрнутые строки разметки",
+    "sh.report.row.chat": "убранные следы чатов",
+    "sh.report.row.altChunks": "развёрнутые встроенные HTML-фрагменты",
+    "sh.report.row.invisible": "удалённые невидимые символы",
+    "sh.report.row.styleParas": "унифицированные стили абзацев",
+    "sh.report.row.styleTables": "пересобранные таблицы",
+    "sh.report.row.stylesRenamed": "обезличенные имена стилей",
+    "sh.report.row.styleIds": "переименованные id стилей",
+    "sh.report.row.tblLooks": "исправленные маркеры tblLook",
+    "sh.report.row.borders": "исправленные цвета границ",
+    "sh.report.row.preserve": "убранный лишний xml:space",
+    "sh.report.row.toggles": "исправленные переключатели форматирования",
+    "sh.report.row.sectPr": "добавленные свойства раздела",
+    "sh.report.row.partsAdded": "добавленные части",
+    "sh.report.row.parts": "перезаписанные части",
+    "sh.report.row.decls": "унифицированные объявления XML",
+    "sh.report.row.stale": "отвязанные устаревшие части",
+    "sh.report.row.links": "убранные из ссылок параметры отслеживания",
+    "sh.report.row.coreFields": "удалённые неизвестные поля свойств",
+    "sh.report.row.revision": "ревизия",
+    "sh.report.row.words": "слова",
+    "sh.report.row.totalTime": "время правки (мин)",
+    "sh.report.dropped": "отброшенные части",
+    "sh.report.created": "создан",
+    "sh.report.modified": "изменён",
+    "sh.report.removed": "Удалено: {list}",
+    "sh.report.added": "Добавлено: {list}",
+    "sh.report.unparsed": "Не удалось разобрать: {list}",
+    "sh.report.changesH": "Поля, изменённые вручную",
+    "sh.report.noChanges": "Поля метаданных вручную не изменялись.",
+    "sh.report.changesMore": "…и ещё полей: {n}",
+    "sh.report.copy": "Скопировать отчёт текстом",
+    "sh.report.copyTitle": "Отчёт о метаданных DOCX — {name}",
+
+    "sh.err.zipNoStructure": "Это не пакет DOCX — структура ZIP не найдена.",
+    "sh.err.zip64": "Пакет слишком велик для открытия в браузере (ZIP64).",
+    "sh.err.expandsTooLarge":
+      "После распаковки пакет занимает больше 512 МБ — это слишком много для открытия во вкладке браузера.",
+    "sh.err.zipDirectory": "Пакет повреждён (некорректный каталог ZIP).",
+    "sh.err.encryptedPart":
+      "Файл «{name}» зашифрован — файлы с паролем не поддерживаются.",
+    "sh.err.method": "Неподдерживаемое сжатие в файле «{name}» (метод {method}).",
+    "sh.err.crc":
+      "Файл «{name}» повреждён — контрольная сумма не совпадает. Файл не будет перезаписан.",
+    "sh.err.emptyFile": "Файл пуст.",
+    "sh.err.encryptedFile":
+      "Этот .docx защищён паролем (зашифрован). Снимите пароль в Word и сохраните копию.",
+    "sh.err.ole":
+      "Это не .docx: старый двоичный документ Word (.doc, формат OLE2), сохранённый под именем .docx. Откройте его в Word и сохраните как .docx.",
+    "sh.err.rtf": "Это не .docx: RTF-документ, сохранённый под именем .docx.",
+    "sh.err.mhtml": "Это не .docx: веб-архив MHTML (.mht), сохранённый под именем .docx.",
+    "sh.err.html": "Это не .docx: HTML-страница, сохранённая под именем .docx.",
+    "sh.err.pdf": "Это не .docx: PDF-файл, сохранённый под именем .docx.",
+    "sh.err.tooLarge":
+      "Файл больше 120 МБ. Откройте его в Word, уменьшите встроенные медиафайлы и повторите попытку.",
+    "sh.err.noContentTypes": "Это не документ Word — в пакете нет [Content_Types].xml.",
+    "sh.err.noDocument": "Это не .docx — в пакете нет word/document.xml.",
+    "sh.err.invalidXml": "{name}: некорректный XML.",
+    "sh.err.invalidCreated": "Дата создания указана неверно.",
+    "sh.err.invalidModified": "Дата изменения указана неверно.",
+    "sh.err.createdAfterModified": "Дата создания позже даты изменения — сначала исправьте даты.",
+    "sh.err.invalidPrinted": "Дата последней печати указана неверно.",
+    "sh.err.revisionWhole": "Ревизия должна быть целым числом.",
+    "sh.err.appNumber": "Поле «{label}» должно содержать целое число.",
+    "sh.err.customControl": "Свойство «{name}»: управляющие символы недопустимы.",
+    "sh.err.customDate": "Свойство «{name}»: укажите дату.",
+    "sh.err.customInt": "Свойство «{name}»: укажите целое число.",
+    "sh.err.customNumber": "Свойство «{name}»: укажите число.",
+    "sh.err.customDup": "Свойство «{name}» указано дважды.",
+
+    "sh.status.scrubbed": "Следы удалены — пакет теперь выглядит как сохранение Word. Нажмите «Сохранить».",
+    "sh.status.saved": "Сохранено: {size} КБ → {name}",
+    "sh.toast.scrubbed": "Пакет очищен",
+    "sh.toast.saved": "DOCX сохранён",
+    "sh.toast.dropWrong": "Перетащите файл .docx",
+    "sh.toast.copied": "Отчёт скопирован",
+    "sh.toast.copyFailed": "Не удалось скопировать отчёт",
+    "sh.drop.multi":
+      "Перетащено файлов: {n} — DocShuffler работает с одним документом за раз, поэтому открыт первый .docx.",
+    "sh.drop.replace":
+      "Отменить несохранённые изменения в этом документе и открыть новый файл?",
+  },
+});
+</script>
 <script>
 // =====================================================================
 // 1. ZIP reader / writer — deflate through the platform streams
@@ -210,29 +978,41 @@ async function unzip(buf){
   const dv=new DataView(buf);
   let eocd=-1;
   for(let i=buf.byteLength-22;i>=0;i--){ if(dv.getUint32(i,true)===0x06054b50){ eocd=i; break; } }
-  if(eocd<0) throw new Error('This file is not a DOCX package — no ZIP structure found.');
-  if(dv.getUint32(eocd+16,true)===0xFFFFFFFF) throw new Error('This package is too large to open in a browser (ZIP64).');
+  if(eocd<0) throw new Error(I18N.t('sh.err.zipNoStructure'));
+  if(dv.getUint32(eocd+16,true)===0xFFFFFFFF) throw new Error(I18N.t('sh.err.zip64'));
   const count=dv.getUint16(eocd+10,true);
   let cd=dv.getUint32(eocd+16,true);
   const dec=new TextDecoder();
   const files=[];
+  let unpacked=0;
   for(let i=0;i<count;i++){
-    if(dv.getUint32(cd,true)!==0x02014b50) throw new Error('The package is damaged (bad ZIP directory).');
+    if(cd+46>buf.byteLength) throw new Error(I18N.t('sh.err.zipDirectory'));
+    if(dv.getUint32(cd,true)!==0x02014b50) throw new Error(I18N.t('sh.err.zipDirectory'));
     const flags=dv.getUint16(cd+8,true);
     const method=dv.getUint16(cd+10,true);
     const rawTime=dv.getUint16(cd+12,true), rawDate=dv.getUint16(cd+14,true);
     const csize=dv.getUint32(cd+20,true);
     const nlen=dv.getUint16(cd+28,true), elen=dv.getUint16(cd+30,true), comlen=dv.getUint16(cd+32,true);
     const lho=dv.getUint32(cd+42,true);
+    if(cd+46+nlen+elen+comlen>buf.byteLength) throw new Error(I18N.t('sh.err.zipDirectory'));
+    if(csize===0xFFFFFFFF||dv.getUint32(cd+24,true)===0xFFFFFFFF||lho===0xFFFFFFFF)
+      throw new Error(I18N.t('sh.err.zip64'));
+    // a tiny package must not be allowed to inflate to gigabytes
+    unpacked+=dv.getUint32(cd+24,true);
+    if(unpacked>512*1024*1024) throw new Error(I18N.t('sh.err.expandsTooLarge'));
     const name=dec.decode(new Uint8Array(buf,cd+46,nlen));
-    if(flags&1) throw new Error('"'+name+'" is encrypted — password-protected files are not supported.');
+    if(flags&1) throw new Error(I18N.t('sh.err.encryptedPart',{name}));
+    if(lho+30>buf.byteLength) throw new Error(I18N.t('sh.err.zipDirectory'));
     const lnlen=dv.getUint16(lho+26,true), lelen=dv.getUint16(lho+28,true);
     const start=lho+30+lnlen+lelen;
+    if(start<0||start+csize>buf.byteLength) throw new Error(I18N.t('sh.err.zipDirectory'));
     const comp=new Uint8Array(buf,start,csize);
     let data;
     if(method===0) data=comp.slice();
     else if(method===8) data=await inflateRaw(comp);
-    else throw new Error('Unsupported compression in "'+name+'" (method '+method+').');
+    else throw new Error(I18N.t('sh.err.method',{name,method}));
+    if(crc32(data)!==dv.getUint32(cd+16,true))
+      throw new Error(I18N.t('sh.err.crc',{name}));
     files.push({name,data,rawTime,rawDate});
     cd+=46+nlen+elen+comlen;
   }
@@ -255,7 +1035,8 @@ async function zip(files){
       const z=await deflateRaw(f.data);
       if(isText(f.name)||z.length<f.data.length){ body=z; method=8; }
     }
-    const flags=method===8?0x0006:0;
+    let flags=method===8?0x0006:0;
+    if(/[^\x00-\x7F]/.test(f.name)) flags|=0x0800;
     const lh=new DataView(new ArrayBuffer(30));
     lh.setUint32(0,0x04034b50,true); lh.setUint16(4,20,true); lh.setUint16(6,flags,true);
     lh.setUint16(8,method,true); lh.setUint16(10,WORD_RAW_TIME,true); lh.setUint16(12,WORD_RAW_DATE,true);
@@ -312,30 +1093,30 @@ const NS={
 const PREFIX_HINT={[NS.cp]:'cp',[NS.dc]:'dc',[NS.dcterms]:'dcterms',[NS.xsi]:'xsi',[NS.ep]:'',[NS.vt]:'vt',[NS.cust]:'',[NS.rel]:'',[NS.ct]:''};
 
 const CORE_FIELDS=[
-  ['title','dc','title','Title'],
-  ['subject','dc','subject','Subject'],
-  ['creator','dc','creator','Creator (author)'],
-  ['keywords','cp','keywords','Keywords'],
-  ['description','dc','description','Description'],
-  ['lastModBy','cp','lastModifiedBy','Last modified by'],
-  ['revision','cp','revision','Revision'],
-  ['category','cp','category','Category'],
-  ['contentStatus','cp','contentStatus','Content status'],
-  ['language','dc','language','Language'],
-  ['identifier','dc','identifier','Identifier']
+  ['title','dc','title','sh.field.title'],
+  ['subject','dc','subject','sh.field.subject'],
+  ['creator','dc','creator','sh.field.creator'],
+  ['keywords','cp','keywords','sh.field.keywords'],
+  ['description','dc','description','sh.field.description'],
+  ['lastModBy','cp','lastModifiedBy','sh.field.lastModBy'],
+  ['revision','cp','revision','sh.field.revision'],
+  ['category','cp','category','sh.field.category'],
+  ['contentStatus','cp','contentStatus','sh.field.contentStatus'],
+  ['language','dc','language','sh.field.language'],
+  ['identifier','dc','identifier','sh.field.identifier']
 ];
 const APP_FIELDS=[
-  ['application','ep','Application','Application'],
-  ['appVersion','ep','AppVersion','App version'],
-  ['company','ep','Company','Company'],
-  ['manager','ep','Manager','Manager'],
-  ['totalTime','ep','TotalTime','Total editing time (min)'],
-  ['pages','ep','Pages','Pages'],
-  ['words','ep','Words','Words'],
-  ['chars','ep','Characters','Characters'],
-  ['charsSp','ep','CharactersWithSpaces','Characters (with spaces)'],
-  ['lines','ep','Lines','Lines'],
-  ['paras','ep','Paragraphs','Paragraphs']
+  ['application','ep','Application','sh.field.application'],
+  ['appVersion','ep','AppVersion','sh.field.appVersion'],
+  ['company','ep','Company','sh.field.company'],
+  ['manager','ep','Manager','sh.field.manager'],
+  ['totalTime','ep','TotalTime','sh.field.totalTime'],
+  ['pages','ep','Pages','sh.field.pages'],
+  ['words','ep','Words','sh.field.words'],
+  ['chars','ep','Characters','sh.field.chars'],
+  ['charsSp','ep','CharactersWithSpaces','sh.field.charsSp'],
+  ['lines','ep','Lines','sh.field.lines'],
+  ['paras','ep','Paragraphs','sh.field.paras']
 ];
 const APP_NUMERIC=new Set(['totalTime','pages','words','chars','charsSp','lines','paras']);
 
@@ -429,7 +1210,7 @@ function parseChecked(txt,name){
   const d=parseXml(txt);
   const root=d.documentElement;
   if(!root||root.localName==='parsererror'||d.getElementsByTagName('parsererror').length)
-    throw new Error(name+' is not valid XML.');
+    throw new Error(I18N.t('sh.err.invalidXml',{name}));
   return d;
 }
 function declaredPrefix(doc,ns){
@@ -477,14 +1258,26 @@ function toast(msg,isErr){
   clearTimeout(toastTimer);
   toastTimer=setTimeout(()=>{t.className='';},isErr?5000:2600);
 }
-function setBusy(on,text){
+let busyKey='sh.busy.working';
+function setBusy(on,key){
   state.busy=!!on;
   const b=$('#busy');
-  if(on){ $('#busyText').textContent=text||'Working…'; b.classList.remove('hidden'); }
+  if(on){
+    busyKey=key||'sh.busy.working';
+    $('#busyText').textContent=I18N.t(busyKey);
+    b.classList.remove('hidden');
+  }
   else b.classList.add('hidden');
   document.querySelectorAll('#bar button,#scrubBtn,#addProp').forEach(el=>{ el.disabled=!!on; });
 }
-const setStatus=t=>{ $('#status').textContent=t; };
+function rerenderBusy(){ if(state.busy) $('#busyText').textContent=I18N.t(busyKey); }
+let statusKey='sh.status.ready', statusVars={};
+function setStatus(key,vars){
+  statusKey=key;
+  statusVars=vars||{};
+  $('#status').textContent=I18N.t(statusKey,statusVars);
+}
+function rerenderStatus(){ $('#status').textContent=I18N.t(statusKey,statusVars); }
 </script>
 <script>
 "use strict";
@@ -544,10 +1337,10 @@ function ensureRelationship(type,target){
 // =====================================================================
 function buildGrid(containerId,fields,docKey){
   const g=$(containerId);
-  for(const [id,pfx,tag,label] of fields){
+  for(const [id,pfx,tag,labelKey] of fields){
     const wrap=document.createElement('div');
     wrap.className='fld';
-    wrap.innerHTML=`<label for="f_${id}">${esc(label)}</label>`+
+    wrap.innerHTML=`<label for="f_${id}" data-i18n="${labelKey}">${esc(I18N.t(labelKey))}</label>`+
       `<input type="text" id="f_${id}" data-doc="${docKey}" data-ns="${NS[pfx]}" data-tag="${esc(tag)}" spellcheck="false" autocomplete="off">`;
     g.appendChild(wrap);
   }
@@ -556,11 +1349,11 @@ buildGrid('#coreGrid',CORE_FIELDS,'core');
 buildGrid('#appGrid',APP_FIELDS,'app');
 APP_FIELDS.forEach(([id])=>{ if(APP_NUMERIC.has(id)){ const el=$('#f_'+id); el.type='number'; el.min='0'; el.step='1'; } });
 
-const TYPE_LABEL={text:'Text',int:'Integer',decimal:'Decimal',date:'Date',bool:'Yes/No'};
+const TYPE_KEY={text:'sh.type.text',int:'sh.type.int',decimal:'sh.type.decimal',date:'sh.type.date',bool:'sh.type.bool'};
 const TYPE_TAG={text:'lpwstr',int:'i4',decimal:'r8',bool:'bool',date:'filetime'};
 
 function valueInput(type,val){
-  if(type==='bool') return `<select class="cpv"><option value="yes"${val==='yes'?' selected':''}>Yes</option><option value="no"${val==='no'?' selected':''}>No</option></select>`;
+  if(type==='bool') return `<select class="cpv"><option value="yes"${val==='yes'?' selected':''} data-i18n="sh.bool.yes">${esc(I18N.t('sh.bool.yes'))}</option><option value="no"${val==='no'?' selected':''} data-i18n="sh.bool.no">${esc(I18N.t('sh.bool.no'))}</option></select>`;
   if(type==='date') return `<input type="datetime-local" step="1" class="cpv" value="${esc(val)}">`;
   if(type==='int'||type==='decimal') return `<input type="number"${type==='decimal'?' step="any"':''} class="cpv" value="${esc(val)}">`;
   return `<input type="text" class="cpv" value="${esc(val||'')}" spellcheck="false">`;
@@ -570,10 +1363,10 @@ function addCustomRow(name='',type='text',val=''){
   const empty=tb.querySelector('.emptyrow');
   if(empty) empty.remove();
   const tr=document.createElement('tr');
-  tr.innerHTML=`<td><input class="cpn" placeholder="Property name" value="${esc(name||'')}" spellcheck="false"></td>`+
-    `<td><select class="cpt">${['text','int','decimal','date','bool'].map(t=>`<option value="${t}"${t===type?' selected':''}>${TYPE_LABEL[t]}</option>`).join('')}</select></td>`+
+  tr.innerHTML=`<td><input class="cpn" data-i18n-placeholder="sh.custom.namePlaceholder" placeholder="${esc(I18N.t('sh.custom.namePlaceholder'))}" value="${esc(name||'')}" spellcheck="false"></td>`+
+    `<td><select class="cpt">${['text','int','decimal','date','bool'].map(t=>`<option value="${t}"${t===type?' selected':''} data-i18n="${TYPE_KEY[t]}">${esc(I18N.t(TYPE_KEY[t]))}</option>`).join('')}</select></td>`+
     `<td class="cpvcell">${valueInput(type,val)}</td>`+
-    `<td><button class="del" type="button" title="Remove property" aria-label="Remove property">✕</button></td>`;
+    `<td><button class="del" type="button" title="${esc(I18N.t('sh.custom.remove'))}" data-i18n-title="sh.custom.remove" aria-label="${esc(I18N.t('sh.custom.remove'))}" data-i18n-aria-label="sh.custom.remove">✕</button></td>`;
   tr.querySelector('.del').onclick=()=>{ tr.remove(); if(!$('#customRows').children.length) showCustomEmpty(); };
   tr.querySelector('.cpt').onchange=e=>{ tr.querySelector('.cpvcell').innerHTML=valueInput(e.target.value,''); };
   tb.appendChild(tr);
@@ -604,7 +1397,7 @@ function showCustomEmpty(){
   if(tb.querySelector('.emptyrow')) return;
   const tr=document.createElement('tr');
   tr.className='emptyrow';
-  tr.innerHTML='<td colspan="4">No custom properties in this file.</td>';
+  tr.innerHTML=`<td colspan="4" data-i18n="sh.custom.empty">${esc(I18N.t('sh.custom.empty'))}</td>`;
   tb.appendChild(tr);
 }
 </script>
@@ -615,14 +1408,26 @@ function showCustomEmpty(){
 // =====================================================================
 async function loadFile(file){
   if(state.busy) return;
-  setBusy(true,'Reading package…');
+  setBusy(true,'sh.busy.load');
   try{
     await tick();
     const buf=await file.arrayBuffer();
+    if(buf.byteLength>120*1024*1024) throw new Error(I18N.t('sh.err.tooLarge'));
+    const reasons={
+      empty:'sh.err.emptyFile',
+      encrypted:'sh.err.encryptedFile',
+      ole:'sh.err.ole',
+      rtf:'sh.err.rtf',
+      mhtml:'sh.err.mhtml',
+      html:'sh.err.html',
+      pdf:'sh.err.pdf'
+    };
+    const kind=sniffKind(new Uint8Array(buf));
+    if(reasons[kind]) throw new Error(I18N.t(reasons[kind]));
     const files=await unzip(buf);
     const names=files.map(f=>f.name);
-    if(!names.includes('[Content_Types].xml')) throw new Error('Not a Word document — the package has no [Content_Types].xml.');
-    if(!names.includes('word/document.xml')) throw new Error('Not a .docx file — the package has no word/document.xml.');
+    if(!names.includes('[Content_Types].xml')) throw new Error(I18N.t('sh.err.noContentTypes'));
+    if(!names.includes('word/document.xml')) throw new Error(I18N.t('sh.err.noDocument'));
 
     // parse everything before touching the current document, so a bad file
     // cannot leave the editor in a half-replaced state
@@ -642,23 +1447,31 @@ async function loadFile(file){
     state.customExisted=!!cust;
 
     fillForm();
-    $('#fileInfo').innerHTML=
-      `<span>File: <b>${esc(file.name)}</b></span>`+
-      `<span>Size: <b>${(file.size/1024).toFixed(1)} KB</b></span>`+
-      `<span>Parts: <b>${state.files.length}</b></span>`+
-      `<span>docProps: <b>${['core','app','custom'].filter(k=>findPart('docProps/'+k+'.xml')).join(', ')||'none'}</b></span>`;
+    renderFileInfo();
     $('#report').classList.add('hidden');
     $('#editor').classList.remove('hidden');
     $('#bar').classList.remove('hidden');
     $('#drop').classList.add('hidden');
     renderDiagnostics();
-    setStatus('Loaded. Edit the fields, scrub the history, then save.');
-    toast('File loaded');
+    setStatus('sh.load.status');
+    toast(I18N.t('sh.load.toast'));
   }catch(e){
     toast(e.message||String(e),true);
   }finally{
     setBusy(false);
   }
+}
+
+// built from state only, so a language switch can rebuild it in place
+function renderFileInfo(){
+  if(!state.files.length) return;
+  const lbl=k=>`<span data-i18n="${k}">${esc(I18N.t(k))}</span>`;
+  const docProps=['core','app','custom'].filter(k=>findPart('docProps/'+k+'.xml')).join(', ');
+  $('#fileInfo').innerHTML=
+    `<span>${lbl('sh.load.file')}: <b>${esc(state.fileName)}</b></span>`+
+    `<span>${I18N.t('sh.load.size',{size:I18N.num(state.origBuf.byteLength/1024,1)})}</span>`+
+    `<span>${lbl('sh.load.parts')}: <b>${state.files.length}</b></span>`+
+    `<span>${lbl('sh.load.docProps')}: <b>${docProps||lbl('sh.load.none')}</b></span>`;
 }
 
 function fillForm(){
@@ -722,47 +1535,49 @@ function renderDiagnostics(){
   const box=$('#diag');
   const chips=[];
   const push=(cls,html)=>chips.push(`<span class="chip ${cls}">${html}</span>`);
+  const T=(k,v)=>I18N.t(k,v), TP=(k,n,v)=>I18N.tp(k,n,v);
+  if(!state.files.length){ box.innerHTML=''; return; }
   const created=state.coreDoc?parseW3Cdt(getVal(state.coreDoc,NS.dcterms,'created')):null;
   const modified=state.coreDoc?parseW3Cdt(getVal(state.coreDoc,NS.dcterms,'modified')):null;
   const a=analyze();
   const now=new Date();
 
-  if(!state.coreDoc) push('warn','No <b>core.xml</b>');
-  if(!state.appDoc) push('warn','No <b>app.xml</b>');
+  if(!state.coreDoc) push('warn',T('sh.diag.noCore'));
+  if(!state.appDoc) push('warn',T('sh.diag.noApp'));
   if(created&&modified){
-    if(created>modified) push('bad','Created is <b>after</b> Modified');
+    if(created>modified) push('bad',T('sh.diag.createdAfter'));
     else{
       const d=Math.max(1,Math.round((modified-created)/864e5));
-      push('ok',`<b>${d}</b> ${d===1?'day':'days'} of history`);
+      push('ok',TP('sh.diag.days',d,{n:d}));
     }
   }
-  if(modified&&modified>now) push('warn','Modified is in the <b>future</b>');
-  if(a.ins||a.del||a.moved) push('warn',`<b>${a.ins}</b> ins · <b>${a.del}</b> del${a.moved?` · <b>${a.moved}</b> moves`:''}`);
-  else push('ok','No tracked changes');
-  if(a.comments||a.commentParts.length) push('warn',`<b>${a.comments}</b> comment mark${a.comments===1?'':'s'}${a.commentParts.length?' · parts':''}`);
-  if(a.trackChanges) push('warn','Track Changes is <b>on</b>');
+  if(modified&&modified>now) push('warn',T('sh.diag.future'));
+  if(a.ins||a.del||a.moved) push('warn',T('sh.diag.tracked',{ins:a.ins,del:a.del})+(a.moved?` · ${T('sh.diag.moves',{n:a.moved})}`:''));
+  else push('ok',T('sh.diag.noTracked'));
+  if(a.comments||a.commentParts.length) push('warn',TP('sh.diag.comments',a.comments,{n:a.comments})+(a.commentParts.length?` · ${T('sh.diag.commentParts')}`:''));
+  if(a.trackChanges) push('warn',T('sh.diag.trackOn'));
   if(a.rsidAttrs.size||a.rsidTable.size){
     const missing=[...a.rsidAttrs].filter(v=>!a.rsidTable.has(v));
-    const label=`<b>${a.rsidAttrs.size}</b> rsid in text · <b>${a.rsidTable.size}</b> in settings`;
+    const label=T('sh.diag.rsid',{text:a.rsidAttrs.size,settings:a.rsidTable.size});
     if(a.rsidTable.size&&!missing.length) push('ok',label);
-    else if(!a.rsidTable.size) push('warn',`${label} — table missing`);
-    else push('warn',`${label} — <b>${missing.length}</b> not listed`);
+    else if(!a.rsidTable.size) push('warn',`${label} — ${T('sh.diag.rsidNoTable')}`);
+    else push('warn',`${label} — ${T('sh.diag.rsidNotListed',{n:missing.length})}`);
   }
   const zipDates=new Set(state.files.map(f=>f.rawDate!=null?`${f.rawDate}`:''));
-  if(zipDates.size>1) push('warn','ZIP timestamps are <b>mixed</b>');
-  else push('ok','ZIP timestamps uniform');
+  if(zipDates.size>1) push('warn',T('sh.diag.zipMixed'));
+  else push('ok',T('sh.diag.zipUniform'));
   if(a.runs&&(a.runs-a.unmarked)/a.runs>=0.30)
-    push('warn',`<b>${Math.round(100*(a.runs-a.unmarked)/a.runs)}%</b> of runs carry their own session id`);
-  if(a.spaces) push('warn',`<b>${a.spaces}</b> LaTeX/typographic spaces`);
-  if(a.minus) push('warn',`<b>${a.minus}</b> math minus signs`);
-  if(a.alt) push('warn',`<b>${a.alt}</b> picture descriptions`);
+    push('warn',T('sh.diag.runs',{pct:Math.round(100*(a.runs-a.unmarked)/a.runs)}));
+  if(a.spaces) push('warn',T('sh.diag.spaces',{n:a.spaces}));
+  if(a.minus) push('warn',T('sh.diag.minus',{n:a.minus}));
+  if(a.alt) push('warn',T('sh.diag.alt',{n:a.alt}));
   const st=styleTraces();
-  if(st.tables||st.looks) push('warn',`<b>${st.tables||st.looks}</b> generator tables`);
-  if(st.paras) push('warn',`<b>${st.paras}</b> paragraphs in generator styles`);
-  if(st.borders) push('warn',`<b>${st.borders}</b> hard-coded border colours`);
+  if(st.tables||st.looks) push('warn',T('sh.diag.genTables',{n:st.tables||st.looks}));
+  if(st.paras) push('warn',T('sh.diag.genParas',{n:st.paras}));
+  if(st.borders) push('warn',T('sh.diag.genBorders',{n:st.borders}));
   const revNow=state.coreDoc?parseInt(getVal(state.coreDoc,NS.cp,'revision'),10):0;
   if(revNow>0&&a.rsidAttrs.size&&a.rsidAttrs.size<Math.max(4,revNow*0.15))
-    push('bad',`<b>${a.rsidAttrs.size}</b> sessions for <b>${revNow}</b> saves`);
+    push('bad',TP('sh.diag.sessForRev',revNow,{sessions:a.rsidAttrs.size,rev:revNow}));
   box.innerHTML=chips.join('');
 }
 </script>
@@ -1764,7 +2579,7 @@ function tidyText(s){
 function docStats(){
   const f=findPart('word/document.xml');
   const doc=f?parsePart(f):null;
-  let body='', main='', paras=0;
+  let body='', main='', paras=0, lines=0;
   if(doc){
     for(const p of doc.getElementsByTagNameNS(W_NS,'p')){
       paras++;
@@ -1774,6 +2589,7 @@ function docStats(){
         line+=t.textContent||'';
         if(!hasAncestor(t,'txbxContent')) m+=t.textContent||'';
       }
+      lines+=Math.max(1,Math.ceil(line.length/90));
       body+=line+'\n';
       main+=m+'\n';
     }
@@ -1781,9 +2597,7 @@ function docStats(){
   const words=(main.match(/\S+/g)||[]).length;
   const chars=main.replace(/\s/g,'').length;
   const charsSp=main.replace(/\n/g,'').length;
-  return {words,chars,charsSp,paras,
-    lines:Math.max(paras,Math.round(charsSp/78)),
-    pages:Math.max(1,Math.round(words/380)+1)};
+  return {words,chars,charsSp,paras,lines,pages:Math.max(1,Math.ceil(lines/45))};
 }
 // The core-properties schema is a closed list; writers that add their own
 // elements (cp:totalTime and friends) produce a package Word refuses to open.
@@ -1805,9 +2619,9 @@ function writeCoreProps(o,stats,meta){
   setVal(core,NS.cp,'revision',String(meta.revision));
   if(o.normalize){
     const creator=getVal(core,NS.dc,'creator');
-    if(!creator||GEN_APP_RE.test(creator)){ setVal(core,NS.dc,'creator',o.author); $('#f_creator').value=o.author; }
+    if(!creator||GEN_APP_RE.test(creator)){ setVal(core,NS.dc,'creator',o.author,true); $('#f_creator').value=o.author; }
     const lmb=getVal(core,NS.cp,'lastModifiedBy');
-    if(!lmb||GEN_APP_RE.test(lmb)){ setVal(core,NS.cp,'lastModifiedBy',o.author); $('#f_lastModBy').value=o.author; }
+    if(!lmb||GEN_APP_RE.test(lmb)){ setVal(core,NS.cp,'lastModifiedBy',o.author,true); $('#f_lastModBy').value=o.author; }
     const descr=getVal(core,NS.dc,'description');
     if(/^\s*generated by\b/i.test(descr)||GEN_APP_RE.test(descr)){ setVal(core,NS.dc,'description','',true); $('#f_description').value=''; }
   }
@@ -1815,45 +2629,32 @@ function writeCoreProps(o,stats,meta){
   stats.revision=meta.revision;
 }
 
-// Word's app.xml is a fixed scaffold: a handful of numbers it recalculates on
-// every save plus the flags Office reads back. Anything else is left alone.
+// Word's app.xml is a fixed scaffold in a fixed order: a handful of numbers it
+// recalculates on every save plus the flags Office reads back. Missing elements
+// are inserted at their Word position; existing ones are never moved.
+const APP_ORDER=[
+  ['Template','Normal.dotm'],['TotalTime',null],['Pages',null],['Words',null],['Characters',null],
+  ['Application',null],['DocSecurity','0'],['Lines',null],['Paragraphs',null],['ScaleCrop','false'],
+  ['HeadingPairs',null],['TitlesOfParts',null],['Company',''],['Manager',null],
+  ['LinksUpToDate','false'],['CharactersWithSpaces',null],['SharedDoc','false'],
+  ['HyperlinksChanged','false'],['AppVersion',WORD_APPVER]
+];
+// HeadingPairs/TitlesOfParts and Manager are order anchors only: Word omits the
+// former pair on save and the latter is never invented here.
+const APP_ANCHOR_ONLY=new Set(['HeadingPairs','TitlesOfParts','Manager']);
 function ensureAppScaffold(doc){
-  const have=tag=>getEl(doc,NS.ep,tag);
-  const after=(tag,afterTag,val)=>{
-    if(have(tag)) return;
+  const root=doc.documentElement;
+  for(let i=0;i<APP_ORDER.length;i++){
+    const [tag,val]=APP_ORDER[i];
+    if(getEl(doc,NS.ep,tag)||APP_ANCHOR_ONLY.has(tag)) continue;
     const e=makeEl(doc,NS.ep,tag,'');
     if(val!=null) e.textContent=String(val);
-    const anchor=have(afterTag);
-    if(anchor&&anchor.nextSibling) doc.documentElement.insertBefore(e,anchor.nextSibling);
-    else doc.documentElement.appendChild(e);
-  };
-  after('DocSecurity','Application','0');
-  after('ScaleCrop','DocSecurity','false');
-  after('Company','Template',null);
-  after('LinksUpToDate','Company','false');
-  after('SharedDoc','LinksUpToDate','false');
-  after('HyperlinksChanged','SharedDoc','false');
-  after('AppVersion','HyperlinksChanged',WORD_APPVER);
-  if(!have('Template')){ const e=makeEl(doc,NS.ep,'Template',''); e.textContent='Normal.dotm'; doc.documentElement.insertBefore(e,doc.documentElement.firstChild); }
-  if(have('HeadingPairs')&&have('TitlesOfParts')) return;
-  if(!have('HeadingPairs')){
-    const hp=makeEl(doc,NS.ep,'HeadingPairs','');
-    const vec=makeEl(doc,NS.vt,'vector','vt');
-    vec.setAttribute('size','2'); vec.setAttribute('baseType','variant');
-    const v1=makeEl(doc,NS.vt,'variant','vt');
-    const s1=makeEl(doc,NS.vt,'lpstr','vt'); s1.textContent='Заголовки'; v1.appendChild(s1);
-    const v2=makeEl(doc,NS.vt,'variant','vt');
-    const i2=makeEl(doc,NS.vt,'i4','vt'); i2.textContent='1'; v2.appendChild(i2);
-    vec.appendChild(v1); vec.appendChild(v2); hp.appendChild(vec);
-    doc.documentElement.appendChild(hp);
-  }
-  if(!have('TitlesOfParts')){
-    const tp=makeEl(doc,NS.ep,'TitlesOfParts','');
-    const vec=makeEl(doc,NS.vt,'vector','vt');
-    vec.setAttribute('size','1'); vec.setAttribute('baseType','lpstr');
-    vec.appendChild(makeEl(doc,NS.vt,'lpstr','vt'));
-    tp.appendChild(vec);
-    doc.documentElement.appendChild(tp);
+    let next=null;
+    for(let j=i+1;j<APP_ORDER.length;j++){
+      const el=getEl(doc,NS.ep,APP_ORDER[j][0]);
+      if(el){ next=el; break; }
+    }
+    if(next) root.insertBefore(e,next); else root.appendChild(e);
   }
 }
 
@@ -1878,17 +2679,17 @@ function collectCustomProps(){
     if(tr.classList.contains('emptyrow')) continue;
     const name=tr.querySelector('.cpn').value.trim();
     if(!name) continue;
-    if(!/^[^\x00-\x1f]+$/.test(name)) throw new Error(`Custom property "${name}": control characters are not allowed.`);
+    if(!/^[^\x00-\x1f]+$/.test(name)) throw new Error(I18N.t('sh.err.customControl',{name}));
     const type=tr.querySelector('.cpt').value;
     let val=tr.querySelector('.cpv').value.trim();
     if(type==='date'){
       val=localToIso(val);
-      if(!val) throw new Error(`Custom property "${name}": enter a date.`);
+      if(!val) throw new Error(I18N.t('sh.err.customDate',{name}));
     }
     if(type==='int'&&!(/^-?\d+$/.test(val)&&+val>=-2147483648&&+val<=2147483647))
-      throw new Error(`Custom property "${name}": enter a whole number.`);
-    if(type==='decimal'&&(val===''||!isFinite(+val))) throw new Error(`Custom property "${name}": enter a number.`);
-    if(props.some(p=>p.name.toLowerCase()===name.toLowerCase())) throw new Error(`Custom property "${name}" is listed twice.`);
+      throw new Error(I18N.t('sh.err.customInt',{name}));
+    if(type==='decimal'&&(val===''||!isFinite(+val))) throw new Error(I18N.t('sh.err.customNumber',{name}));
+    if(props.some(p=>p.name.toLowerCase()===name.toLowerCase())) throw new Error(I18N.t('sh.err.customDup',{name}));
     props.push({name,type,val});
   }
   return props;
@@ -1965,7 +2766,12 @@ function readOptions(){
     markup:$('#optMarkup').checked,
     chat:$('#optChat').checked,
     stats:$('#optStats').checked,
-    author:'user'
+    author:(()=>{
+      const c=$('#f_creator').value.trim(), l=$('#f_lastModBy').value.trim();
+      if(c&&!GEN_APP_RE.test(c)) return c;
+      if(l&&!GEN_APP_RE.test(l)) return l;
+      return '';
+    })()
   };
 }
 
@@ -2070,9 +2876,11 @@ function ensureCustomDoc(){
 // =====================================================================
 async function scrub(){
   if(!state.files.length||state.busy) return;
-  setBusy(true,'Laundering package…');
+  setBusy(true,'sh.busy.scrub');
   await tick();
   try{
+    // what the user changed by hand is captured before the run rewrites the form
+    const changes=metaChanges();
     const o=readOptions();
     // python-docx's default template carries this fixed date; a file that still
     // shows it was never saved by its author
@@ -2199,64 +3007,140 @@ async function scrub(){
       stats.rsidPool=rc.poolSize;
       stats.sessions=rc.slots;
     }
-    renderReport(stats,{created,anchor,revision,s});
+    renderReport(stats,{created,anchor,revision,s,changes,file:state.fileName});
     renderDiagnostics();
-    setStatus('Traces scrubbed — the package now looks like a Word save. Press Save.');
-    toast('Package scrubbed');
+    setStatus('sh.status.scrubbed');
+    toast(I18N.t('sh.toast.scrubbed'));
   }catch(e){
     toast(e.message||String(e),true);
   }finally{
     setBusy(false);
   }
 }
-function renderReport(s,meta){
-  const rows=[
-    ['tracked changes accepted',s.insertions+s.deletions+s.moves],
-    ['comments removed',s.comments],
-    ['format-change records',s.formatChanges],
-    ['paragraphs stamped with a session id',s.rsidParas],
-    ['sessions visible in text',s.sessions],
-    ['sessions listed in settings',s.rsidPool],
-    ['pictures renamed',s.pictures],
-    ['picture descriptions removed',s.alt],
-    ['bookmarks renamed',s.bookmarks],
-    ['special spaces replaced',s.spaces],
-    ['math minus replaced',s.minus],
-    ['markup lines unwrapped',s.markup],
-    ['chat leftovers stripped',s.chat],
-    ['embedded HTML chunks unwrapped',s.altChunks],
-    ['invisible characters removed',s.invisible],
-    ['paragraph styles unified',s.styleParas],
-    ['tables rebuilt',s.styleTables],
-    ['style names neutralised',s.stylesRenamed],
-    ['style ids renamed',s.styleIds],
-    ['tblLook markers fixed',s.tblLooks],
-    ['border colours fixed',s.borders],
-    ['needless xml:space removed',s.preserve],
-    ['formatting toggles fixed',s.toggles],
-    ['section properties added',s.sectPr],
-    ['parts added',s.added.length],
-    ['parts rewritten',s.parts],
-    ['XML declarations unified',s.decls],
-    ['stale parts unlinked',s.ctRemoved+s.relsRemoved],
-    ['tracking parameters dropped from links',s.links],
-    ['unknown property fields removed',s.coreFields],
-    ['revision',meta.revision],
-    ['words',meta.s.words],
-    ['editing time (min)',meta.s.totalTime]
+let lastReport=null;
+// a field counts as changed only when its value differs from the one read from
+// the file; the three date inputs keep their loaded value in dataset.orig too
+function metaChanges(){
+  const list=[];
+  const add=(el,key)=>{
+    if(!el) return;
+    const orig=el.dataset.orig||'';
+    if(el.value!==orig) list.push({k:key,old:orig,new:el.value});
+  };
+  for(const [id,,,labelKey] of CORE_FIELDS) add($('#f_'+id),labelKey);
+  for(const [id,,,labelKey] of APP_FIELDS) add($('#f_'+id),labelKey);
+  add($('#dt_created'),'sh.core.created');
+  add($('#dt_modified'),'sh.core.modified');
+  add($('#dt_printed'),'sh.core.printed');
+  return list;
+}
+const fmtVal=v=>(v==null||v==='')?'—':String(v);
+function counterRows(s,meta){
+  return [
+    ['sh.report.row.accepted',s.insertions+s.deletions+s.moves],
+    ['sh.report.row.comments',s.comments],
+    ['sh.report.row.formatChanges',s.formatChanges],
+    ['sh.report.row.rsidParas',s.rsidParas],
+    ['sh.report.row.sessionsText',s.sessions],
+    ['sh.report.row.sessionsSettings',s.rsidPool],
+    ['sh.report.row.pictures',s.pictures],
+    ['sh.report.row.alt',s.alt],
+    ['sh.report.row.bookmarks',s.bookmarks],
+    ['sh.report.row.spaces',s.spaces],
+    ['sh.report.row.minus',s.minus],
+    ['sh.report.row.markup',s.markup],
+    ['sh.report.row.chat',s.chat],
+    ['sh.report.row.altChunks',s.altChunks],
+    ['sh.report.row.invisible',s.invisible],
+    ['sh.report.row.styleParas',s.styleParas],
+    ['sh.report.row.styleTables',s.styleTables],
+    ['sh.report.row.stylesRenamed',s.stylesRenamed],
+    ['sh.report.row.styleIds',s.styleIds],
+    ['sh.report.row.tblLooks',s.tblLooks],
+    ['sh.report.row.borders',s.borders],
+    ['sh.report.row.preserve',s.preserve],
+    ['sh.report.row.toggles',s.toggles],
+    ['sh.report.row.sectPr',s.sectPr],
+    ['sh.report.row.partsAdded',s.added.length],
+    ['sh.report.row.parts',s.parts],
+    ['sh.report.row.decls',s.decls],
+    ['sh.report.row.stale',s.ctRemoved+s.relsRemoved],
+    ['sh.report.row.links',s.links],
+    ['sh.report.row.coreFields',s.coreFields],
+    ['sh.report.row.revision',meta.revision],
+    ['sh.report.row.words',meta.s.words],
+    ['sh.report.row.totalTime',meta.s.totalTime]
   ].filter(([,v])=>v);
+}
+function renderReport(s,meta){
+  lastReport={s,meta};
+  drawReport();
+}
+const CHANGES_CAP=12;
+function drawReport(){
+  if(!lastReport) return;
+  const {s,meta}=lastReport;
+  const T=(k,v)=>I18N.t(k,v);
+  const changes=meta.changes||[];
   const box=$('#report');
-  box.innerHTML=`<h3>Result</h3><ul>${
-    rows.map(([k,v])=>`<li><span>${esc(k)}</span><b>${v}</b></li>`).join('')
-  }${
-    s.removed.length?`<li><span>parts dropped</span><b>${s.removed.length}</b></li>`:''
-  }<li><span>created</span><b>${esc(toLocalInput(meta.created).replace('T',' '))}</b></li>`+
-  `<li><span>modified</span><b>${esc(toLocalInput(meta.anchor).replace('T',' '))}</b></li>`+
-  `</ul>`+
-  (s.removed.length?`<div class="note">Removed: ${s.removed.map(esc).join(', ')}</div>`:'')+
-  (s.added.length?`<div class="note">Added: ${s.added.map(esc).join(', ')}</div>`:'')+
-  (s.unparsed.length?`<div class="note">Could not parse: ${s.unparsed.map(esc).join(', ')}</div>`:'');
+  box.innerHTML=
+    `<div class="rhead"><h3>${esc(T('sh.report.h'))}</h3><button class="btn ghost sm" id="copyReport" type="button">${esc(T('sh.report.copy'))}</button></div>`+
+    `<ul>${counterRows(s,meta).map(([k,v])=>`<li><span>${esc(T(k))}</span><b>${v}</b></li>`).join('')}${
+      s.removed.length?`<li><span>${esc(T('sh.report.dropped'))}</span><b>${s.removed.length}</b></li>`:''
+    }<li><span>${esc(T('sh.report.created'))}</span><b>${esc(toLocalInput(meta.created).replace('T',' '))}</b></li>`+
+    `<li><span>${esc(T('sh.report.modified'))}</span><b>${esc(toLocalInput(meta.anchor).replace('T',' '))}</b></li>`+
+    `</ul>`+
+    `<div class="chgblock"><h3>${esc(T('sh.report.changesH'))}</h3>`+
+    (changes.length
+      ?`<ul>${changes.slice(0,CHANGES_CAP).map(c=>`<li><span>${esc(T(c.k))}</span><b>${esc(fmtVal(c.old))} → ${esc(fmtVal(c.new))}</b></li>`).join('')}${
+        changes.length>CHANGES_CAP?`<li><span>${esc(T('sh.report.changesMore',{n:changes.length-CHANGES_CAP}))}</span></li>`:''
+      }</ul>`
+      :`<div class="note">${esc(T('sh.report.noChanges'))}</div>`)+
+    `</div>`+
+    (s.removed.length?`<div class="note">${esc(I18N.t('sh.report.removed',{list:s.removed.join(', ')}))}</div>`:'')+
+    (s.added.length?`<div class="note">${esc(I18N.t('sh.report.added',{list:s.added.join(', ')}))}</div>`:'')+
+    (s.unparsed.length?`<div class="note">${esc(I18N.t('sh.report.unparsed',{list:s.unparsed.join(', ')}))}</div>`:'');
+  const copy=box.querySelector('#copyReport');
+  if(copy) copy.onclick=copyReport;
   box.classList.remove('hidden');
+}
+function reportText(){
+  const {s,meta}=lastReport;
+  const T=(k,v)=>I18N.t(k,v);
+  const lines=[T('sh.report.copyTitle',{name:meta.file||''})];
+  for(const [k,v] of counterRows(s,meta)) lines.push(`${T(k)}: ${v}`);
+  if(s.removed.length) lines.push(`${T('sh.report.dropped')}: ${s.removed.length}`);
+  for(const c of meta.changes||[]) lines.push(`${T(c.k)}: ${fmtVal(c.old)} → ${fmtVal(c.new)}`);
+  lines.push(`${T('sh.report.created')}: ${toLocalInput(meta.created).replace('T',' ')}`);
+  lines.push(`${T('sh.report.modified')}: ${toLocalInput(meta.anchor).replace('T',' ')}`);
+  return lines.join('\n');
+}
+function fallbackCopy(text){
+  try{
+    const ta=document.createElement('textarea');
+    ta.value=text;
+    ta.setAttribute('readonly','');
+    ta.style.position='fixed'; ta.style.opacity='0';
+    document.body.appendChild(ta);
+    ta.select();
+    const ok=document.execCommand('copy');
+    ta.remove();
+    return ok;
+  }catch(e){ return false; }
+}
+async function copyReport(){
+  if(!lastReport) return;
+  let ok=false;
+  try{
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      try{ await navigator.clipboard.writeText(reportText()); ok=true; }catch(e){ ok=false; }
+    }
+    if(!ok) ok=fallbackCopy(reportText());
+  }catch(e){ ok=false; }
+  toast(I18N.t(ok?'sh.toast.copied':'sh.toast.copyFailed'),!ok);
+}
+function rerenderReport(){
+  if(lastReport&&!$('#report').classList.contains('hidden')) drawReport();
 }
 </script>
 <script>
@@ -2264,57 +3148,24 @@ function renderReport(s,meta){
 // =====================================================================
 // 8. Save
 // =====================================================================
-function collectCustomProps(){
-  const props=[];
-  for(const tr of document.querySelectorAll('#customRows tr')){
-    if(tr.classList.contains('emptyrow')) continue;
-    const name=tr.querySelector('.cpn').value.trim();
-    if(!name) continue;
-    if(!/^[^\x00-\x1f]+$/.test(name)) throw new Error(`Custom property "${name}": control characters are not allowed.`);
-    const type=tr.querySelector('.cpt').value;
-    let val=tr.querySelector('.cpv').value.trim();
-    if(type==='date'){
-      val=localToIso(val);
-      if(!val) throw new Error(`Custom property "${name}": enter a date.`);
-    }
-    if(type==='int'&&!(/^-?\d+$/.test(val)&&+val>=-2147483648&&+val<=2147483647))
-      throw new Error(`Custom property "${name}": enter a whole number.`);
-    if(type==='decimal'&&(val===''||!isFinite(+val))) throw new Error(`Custom property "${name}": enter a number.`);
-    if(props.some(p=>p.name.toLowerCase()===name.toLowerCase())) throw new Error(`Custom property "${name}" is listed twice.`);
-    props.push({name,type,val});
-  }
-  return props;
-}
-// Sequential pids from 2 with occasional gaps: what a real document looks like
-// after a few properties have been added and deleted. A random permutation would
-// be a stronger tamper signal than the untouched original.
-function makePids(n){
-  let next=2; const pids=[];
-  for(let i=0;i<n;i++){
-    if(i>0&&Math.random()<0.18) next+=1+Math.floor(Math.random()*2);
-    pids.push(next++);
-  }
-  return pids;
-}
-
 async function saveFile(){
   if(state.busy||!state.files.length) return;
-  setBusy(true,'Building package…');
+  setBusy(true,'sh.busy.save');
   await tick();
   try{
     const props=collectCustomProps();
 
     const createdIso=localToIso($('#dt_created').value);
     const modifiedIso=localToIso($('#dt_modified').value);
-    if($('#dt_created').value&&!createdIso) throw new Error('Created date is invalid.');
-    if($('#dt_modified').value&&!modifiedIso) throw new Error('Modified date is invalid.');
-    if(createdIso&&modifiedIso&&createdIso>modifiedIso) throw new Error('Created is later than Modified — fix the dates first.');
-    if($('#dt_printed').value&&!localToIso($('#dt_printed').value)) throw new Error('Last printed date is invalid.');
+    if($('#dt_created').value&&!createdIso) throw new Error(I18N.t('sh.err.invalidCreated'));
+    if($('#dt_modified').value&&!modifiedIso) throw new Error(I18N.t('sh.err.invalidModified'));
+    if(createdIso&&modifiedIso&&createdIso>modifiedIso) throw new Error(I18N.t('sh.err.createdAfterModified'));
+    if($('#dt_printed').value&&!localToIso($('#dt_printed').value)) throw new Error(I18N.t('sh.err.invalidPrinted'));
     if($('#f_revision').value.trim()&&!/^\d+$/.test($('#f_revision').value.trim()))
-      throw new Error('Revision must be a whole number.');
-    for(const [id,,,label] of APP_FIELDS)
+      throw new Error(I18N.t('sh.err.revisionWhole'));
+    for(const [id,,,labelKey] of APP_FIELDS)
       if(APP_NUMERIC.has(id)&&$('#f_'+id).value!==''&&!/^\d+$/.test($('#f_'+id).value))
-        throw new Error(label+' must be a whole number.');
+        throw new Error(I18N.t('sh.err.appNumber',{label:I18N.t(labelKey)}));
 
     const core=ensureCoreDoc();
     for(const [id,pfx,tag] of CORE_FIELDS) setVal(core,NS[pfx],tag,$('#f_'+id).value);
@@ -2350,8 +3201,8 @@ async function saveFile(){
     a.click();
     a.remove();
     setTimeout(()=>URL.revokeObjectURL(a.href),6000);
-    setStatus(`Saved ${(out.length/1024).toFixed(1)} KB → ${a.download}`);
-    toast('DOCX saved');
+    setStatus('sh.status.saved',{size:I18N.num(out.length/1024,1),name:a.download});
+    toast(I18N.t('sh.toast.saved'));
   }catch(e){
     toast(e.message||String(e),true);
   }finally{
@@ -2395,15 +3246,44 @@ document.addEventListener('keydown',e=>{
 const drop=$('#drop'), picker=$('#picker');
 drop.onclick=()=>picker.click();
 drop.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); picker.click(); } });
-picker.onchange=()=>{ const f=picker.files[0]; if(f) loadFile(f); picker.value=''; };
+picker.onchange=()=>{ const f=picker.files[0]; if(f) openDropped(f,1); picker.value=''; };
 ['dragover','dragenter'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add('over');}));
 ['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove('over');}));
-drop.addEventListener('drop',e=>{
-  const f=[...e.dataTransfer.files].find(f=>/\.(docx|docm|dotx|dotm)$/i.test(f.name))||e.dataTransfer.files[0];
-  if(f) loadFile(f); else toast('Drop a .docx file',true);
-});
+
+// checkbox defaults are captured once, at load: a toggle is hand work too
+const OPT_DEFAULTS=new Map([...document.querySelectorAll('input[id^="opt"]')].map(el=>[el,el.checked]));
+
+// replacing a document that has hand edits needs a yes first
+function isDirty(){
+  if(document.querySelector('input.changed, #dt_created.changed, #dt_modified.changed, #dt_printed.changed')) return true;
+  for(const tr of document.querySelectorAll('#customRows tr:not(.emptyrow)')){
+    const n=tr.querySelector('.cpn'), v=tr.querySelector('.cpv');
+    if((n&&n.value.trim())||(v&&v.value)) return true;
+  }
+  for(const [el,def] of OPT_DEFAULTS) if(el.checked!==def) return true;
+  return false;
+}
+function canReplace(){
+  return !state.fileName||!isDirty()||confirm(I18N.t('sh.drop.replace'));
+}
+async function openDropped(file,count){
+  if(!file||state.busy) return;
+  if(!canReplace()) return;
+  await loadFile(file);
+  if(count>1&&state.fileName===file.name) toast(I18N.t('sh.drop.multi',{n:count}));
+}
 window.addEventListener('dragover',e=>e.preventDefault());
-window.addEventListener('drop',e=>e.preventDefault());
+// one loader for the whole page, so the zone and the window never load twice
+window.addEventListener('drop',e=>{
+  e.preventDefault();
+  drop.classList.remove('over');
+  const files=[...(e.dataTransfer?e.dataTransfer.files:[])];
+  const f=files.find(f=>/\.(docx|docm|dotx|dotm)$/i.test(f.name));
+  if(!f){ toast(I18N.t('sh.toast.dropWrong'),true); return; }
+  openDropped(f,files.length);
+});
+
+I18N.onChange(()=>{ I18N.apply(); if(state.files.length) renderFileInfo(); renderDiagnostics(); rerenderReport(); rerenderStatus(); rerenderBusy(); });
 </script>
 </body>
 </html>

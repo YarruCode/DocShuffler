@@ -34,47 +34,49 @@ function renderDiagnostics(){
   const box=$('#diag');
   const chips=[];
   const push=(cls,html)=>chips.push(`<span class="chip ${cls}">${html}</span>`);
+  const T=(k,v)=>I18N.t(k,v), TP=(k,n,v)=>I18N.tp(k,n,v);
+  if(!state.files.length){ box.innerHTML=''; return; }
   const created=state.coreDoc?parseW3Cdt(getVal(state.coreDoc,NS.dcterms,'created')):null;
   const modified=state.coreDoc?parseW3Cdt(getVal(state.coreDoc,NS.dcterms,'modified')):null;
   const a=analyze();
   const now=new Date();
 
-  if(!state.coreDoc) push('warn','No <b>core.xml</b>');
-  if(!state.appDoc) push('warn','No <b>app.xml</b>');
+  if(!state.coreDoc) push('warn',T('sh.diag.noCore'));
+  if(!state.appDoc) push('warn',T('sh.diag.noApp'));
   if(created&&modified){
-    if(created>modified) push('bad','Created is <b>after</b> Modified');
+    if(created>modified) push('bad',T('sh.diag.createdAfter'));
     else{
       const d=Math.max(1,Math.round((modified-created)/864e5));
-      push('ok',`<b>${d}</b> ${d===1?'day':'days'} of history`);
+      push('ok',TP('sh.diag.days',d,{n:d}));
     }
   }
-  if(modified&&modified>now) push('warn','Modified is in the <b>future</b>');
-  if(a.ins||a.del||a.moved) push('warn',`<b>${a.ins}</b> ins · <b>${a.del}</b> del${a.moved?` · <b>${a.moved}</b> moves`:''}`);
-  else push('ok','No tracked changes');
-  if(a.comments||a.commentParts.length) push('warn',`<b>${a.comments}</b> comment mark${a.comments===1?'':'s'}${a.commentParts.length?' · parts':''}`);
-  if(a.trackChanges) push('warn','Track Changes is <b>on</b>');
+  if(modified&&modified>now) push('warn',T('sh.diag.future'));
+  if(a.ins||a.del||a.moved) push('warn',T('sh.diag.tracked',{ins:a.ins,del:a.del})+(a.moved?` · ${T('sh.diag.moves',{n:a.moved})}`:''));
+  else push('ok',T('sh.diag.noTracked'));
+  if(a.comments||a.commentParts.length) push('warn',TP('sh.diag.comments',a.comments,{n:a.comments})+(a.commentParts.length?` · ${T('sh.diag.commentParts')}`:''));
+  if(a.trackChanges) push('warn',T('sh.diag.trackOn'));
   if(a.rsidAttrs.size||a.rsidTable.size){
     const missing=[...a.rsidAttrs].filter(v=>!a.rsidTable.has(v));
-    const label=`<b>${a.rsidAttrs.size}</b> rsid in text · <b>${a.rsidTable.size}</b> in settings`;
+    const label=T('sh.diag.rsid',{text:a.rsidAttrs.size,settings:a.rsidTable.size});
     if(a.rsidTable.size&&!missing.length) push('ok',label);
-    else if(!a.rsidTable.size) push('warn',`${label} — table missing`);
-    else push('warn',`${label} — <b>${missing.length}</b> not listed`);
+    else if(!a.rsidTable.size) push('warn',`${label} — ${T('sh.diag.rsidNoTable')}`);
+    else push('warn',`${label} — ${T('sh.diag.rsidNotListed',{n:missing.length})}`);
   }
   const zipDates=new Set(state.files.map(f=>f.rawDate!=null?`${f.rawDate}`:''));
-  if(zipDates.size>1) push('warn','ZIP timestamps are <b>mixed</b>');
-  else push('ok','ZIP timestamps uniform');
+  if(zipDates.size>1) push('warn',T('sh.diag.zipMixed'));
+  else push('ok',T('sh.diag.zipUniform'));
   if(a.runs&&(a.runs-a.unmarked)/a.runs>=0.30)
-    push('warn',`<b>${Math.round(100*(a.runs-a.unmarked)/a.runs)}%</b> of runs carry their own session id`);
-  if(a.spaces) push('warn',`<b>${a.spaces}</b> LaTeX/typographic spaces`);
-  if(a.minus) push('warn',`<b>${a.minus}</b> math minus signs`);
-  if(a.alt) push('warn',`<b>${a.alt}</b> picture descriptions`);
+    push('warn',T('sh.diag.runs',{pct:Math.round(100*(a.runs-a.unmarked)/a.runs)}));
+  if(a.spaces) push('warn',T('sh.diag.spaces',{n:a.spaces}));
+  if(a.minus) push('warn',T('sh.diag.minus',{n:a.minus}));
+  if(a.alt) push('warn',T('sh.diag.alt',{n:a.alt}));
   const st=styleTraces();
-  if(st.tables||st.looks) push('warn',`<b>${st.tables||st.looks}</b> generator tables`);
-  if(st.paras) push('warn',`<b>${st.paras}</b> paragraphs in generator styles`);
-  if(st.borders) push('warn',`<b>${st.borders}</b> hard-coded border colours`);
+  if(st.tables||st.looks) push('warn',T('sh.diag.genTables',{n:st.tables||st.looks}));
+  if(st.paras) push('warn',T('sh.diag.genParas',{n:st.paras}));
+  if(st.borders) push('warn',T('sh.diag.genBorders',{n:st.borders}));
   const revNow=state.coreDoc?parseInt(getVal(state.coreDoc,NS.cp,'revision'),10):0;
   if(revNow>0&&a.rsidAttrs.size&&a.rsidAttrs.size<Math.max(4,revNow*0.15))
-    push('bad',`<b>${a.rsidAttrs.size}</b> sessions for <b>${revNow}</b> saves`);
+    push('bad',TP('sh.diag.sessForRev',revNow,{sessions:a.rsidAttrs.size,rev:revNow}));
   box.innerHTML=chips.join('');
 }
 
